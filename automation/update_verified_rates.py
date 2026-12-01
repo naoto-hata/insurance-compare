@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Unattended *public-rate-page only* updater for the existing v117 website.
 
-Three official insurer products, 54 fixed dimensions. Reads archived v117
+Three official insurer products, 54 fixed dimensions.
+Dec 1 manual verified rerun: only the rate-only page is eligible for publication. Reads archived v117
 metadata for cross-checks; NEVER copies any of v117's embedded HTML, images,
 PDFs, agency notes, or customer information into the public rate page.
 
