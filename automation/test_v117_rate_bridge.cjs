@@ -55,7 +55,7 @@ for(const p of after){
  const b=before.find(x=>x.id===p.id);
  assert.ok(b);
  if(!Object.hasOwn(expected,p.id)){
-  assert.equal(JSON.stringify(p),JSON.stringify(b),"Other 10 products changed: "+p.id);
+  assert.ok(JSON.stringify(p)===JSON.stringify(b),"Other 10 products changed: "+p.id);
  }else{
   const current=p.rates.filter(r=>r.period===start+"～"+end);
   assert.equal(current.length,expected[p.id],"Missing current source rows "+p.id);
@@ -69,8 +69,8 @@ for(const p of after){
 // All original document sections outside the single PRODUCTS model remain byte-identical.
 const token="const PRODUCTS=",a=original.indexOf(token),b=original.indexOf("];",a)+1;
 const aa=modified.indexOf(token),bb=modified.indexOf("];",aa)+1;
-assert.equal(modified.slice(0,aa),original.slice(0,a));
-assert.equal(modified.slice(bb),original.slice(b));
+assert.ok(modified.slice(0,aa)===original.slice(0,a),"Source before rate model changed");
+assert.ok(modified.slice(bb)===original.slice(b),"Source after rate model changed");
 assert.throws(()=>api.applyRows(original,{rows:rows.slice(1),start,end}),/incomplete|unapproved rate count/i);
 const bogus=rows.map(x=>({...x}));
 bogus[0]={...bogus[0],label:"unverified fake plan"};
