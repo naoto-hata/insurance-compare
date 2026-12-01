@@ -61,9 +61,14 @@ function parseRows(text,DOMParserCtor,today) {
 }
 function applyRows(page,approved) {
   if(typeof page!=="string"||page.length!==11251223)throw Error("v117 source changed");
-  const mark="const PRODUCTS=",begin=page.indexOf(mark);
+  // Other v117 tabs can use the same variable name. Scope the search to
+  // the sandboxed iframe titled "一時払・外貨建／円建 比較" only.
+  const frameStart=page.indexOf('<iframe id="single"');
+  const frameEnd=page.indexOf("</iframe>",frameStart);
+  const mark="const PRODUCTS=",begin=page.indexOf(mark,frameStart);
   const end=page.indexOf("];",begin+mark.length);
-  if(begin<0||end<0||page.indexOf(mark,begin+1)>=0)throw Error("v117 single-premium model changed");
+  if(frameStart<0||frameEnd<0||begin<frameStart||end<begin||end>frameEnd)
+    throw Error("v117 single-premium model changed");
   const source=page.slice(begin+mark.length,end+1);
   const products=JSON.parse(decoded(source));
   if(!Array.isArray(products)||products.length!==13)throw Error("v117 product catalog changed");
