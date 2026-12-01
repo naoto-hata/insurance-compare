@@ -95,6 +95,21 @@ function applyRows(page,approved) {
     p.rateReview="公式確認済みの利率54条件を適用期間内に自動反映。";
     p.missingReason="対象条件に利率が表示されない場合は、保険会社の公式設計書を確認。";
   }
+  // MetLife (3) / Manulife (2): no independently verified rates for this
+  // effective period. Explicitly replace stale NOVEMBER-facing review text
+  // with current-period "confirmation pending", but NEVER change numeric
+  // historic rates or pretend these five products were verified.
+  const unverifiedIds=["sunny","bewithusd","bewithjpy","enjoy","connect"];
+  for(const id of unverifiedIds){
+    const p=products.find(x=>x.id===id);
+    if(!p||!Array.isArray(p.rates))throw Error("Unverified insurer model changed");
+    if(p.rates.some(r=>r.period===approved.start+"～"+approved.end))
+      throw Error("Unreviewed rate values present for new period");
+    const readable=approved.start.replaceAll("-","/")+"～"+approved.end.replaceAll("-","/");
+    p.rateChecked="未確認（"+readable+"）";
+    p.rateReview="対象期間 "+readable+" の利率は公式の全条件を照合できていないため確認待ち。11月以前の数字は現行利率ではありません。";
+    p.missingReason="対象期間 "+readable+"：公式利率確認待ち。古い数字は「旧版（履歴）」でのみ参照可能。ご提案時は公式の利率表・設計書をご確認ください。";
+  }
   const newModel=encoded(JSON.stringify(products));
   return page.slice(0,begin+mark.length)+newModel+page.slice(end+1);
 }
