@@ -7,6 +7,9 @@ on:
       - 'rates-current.html'
       - 'automation/verify_v117_public.py'
       - 'automation/test_v117_expiry.cjs'
+      - 'automation/v117-rate-bridge.js'
+      - 'automation/test_v117_rate_bridge.cjs'
+      - 'automation/verify_live_rate_bridge.py'
       - 'automation/verify_live_v117.py'
       - 'automation/test_verify_live_v117.py'
       - '.github/workflows/v117-public-guard.yml'
@@ -30,5 +33,11 @@ jobs:
         run: node automation/test_v117_expiry.cjs
       - name: Test live-page integrity rejection cases without network access
         run: python -m unittest discover -s automation -p 'test_verify_live_v117.py' -v
+      - name: Check all 54 approved rates are embedded only in v117 single-premium model
+        run: |
+          node --check automation/v117-rate-bridge.js
+          node automation/test_v117_rate_bridge.cjs
+      - name: Verify deployed v117 launcher and rate integration script match main
+        run: python automation/verify_live_rate_bridge.py
       - name: Verify deployed rates page matches reviewed main file
         run: python automation/verify_live_v117.py
