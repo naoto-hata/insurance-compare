@@ -71,7 +71,7 @@ const token="const PRODUCTS=",a=original.indexOf(token),b=original.indexOf("];",
 const aa=modified.indexOf(token),bb=modified.indexOf("];",aa)+1;
 assert.equal(modified.slice(0,aa),original.slice(0,a));
 assert.equal(modified.slice(bb),original.slice(b));
-assert.throws(()=>api.applyRows(original,{rows:rows.slice(1),start,end}),/incomplete/i);
+assert.throws(()=>api.applyRows(original,{rows:rows.slice(1),start,end}),/incomplete|unapproved rate count/i);
 const bogus=rows.map(x=>({...x}));
 bogus[0]={...bogus[0],label:"unverified fake plan"};
 assert.throws(()=>api.applyRows(original,{rows:bogus,start,end}),/known v117 dimension/i);
