@@ -55,7 +55,15 @@ for(const p of after){
  const b=before.find(x=>x.id===p.id);
  assert.ok(b);
  if(!Object.hasOwn(expected,p.id)){
-  assert.ok(JSON.stringify(p)===JSON.stringify(b),"Other 10 products changed: "+p.id);
+  if(["sunny","bewithusd","bewithjpy","enjoy","connect"].includes(p.id)){
+    assert.ok(JSON.stringify(p.rates)===JSON.stringify(b.rates),"Historical rates changed: "+p.id);
+    assert.match(p.missingReason,/公式利率確認待ち/);
+    assert.match(p.missingReason,/旧版（履歴）/);
+    assert.match(p.rateChecked,/未確認/);
+    assert.ok(!p.rates.some(r=>r.period===start+"～"+end),"Unverified current-period rates present");
+  }else{
+    assert.ok(JSON.stringify(p)===JSON.stringify(b),"Other product changed: "+p.id);
+  }
  }else{
   const current=p.rates.filter(r=>r.period===start+"～"+end);
   assert.equal(current.length,expected[p.id],"Missing current source rows "+p.id);
@@ -80,4 +88,4 @@ assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js"/);
 assert.match(index,/await window\.integrateV117OfficialRates\(page\)/);
 assert.ok(index.indexOf("Checksum mismatch")<index.indexOf("integrateV117OfficialRates(page)"),
   "Source hash must be checked before rate integration");
-console.log("PASS: 54 verified current rates inserted only in single-premium PRODUCTS model; other 10 products and rest of legacy document untouched.");
+console.log("PASS: 54 verified current rates inserted only in single-premium PRODUCTS model; remaining 5 old rates retained as history, other 5 products and rest of legacy document untouched.");
