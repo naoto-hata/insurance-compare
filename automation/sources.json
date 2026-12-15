@@ -69,7 +69,7 @@
       "id": "fwd",
       "company": "FWD生命",
       "product": "FWD円建一時払変額年金（ラチェット）",
-      "url": "https://customer.fwdlife.co.jp/seimei/rate/AccumulatedInterestRateDistributionRate.html",
+      "url": "https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do",
       "type": "catalog_rate_url_unverified"
     },
     {
@@ -90,7 +90,7 @@
       "id": "sony",
       "company": "ソニー生命",
       "product": "指定通貨建積立利率更改型一時払終身保険（無告知型）",
-      "url": "https://www.sonylife.co.jp/rate/accumulation_interest_rate/",
+      "url": "https://www.sonylife.co.jp/rate/accumulation_interest_rate",
       "type": "catalog_rate_url_unverified"
     }
   ]
