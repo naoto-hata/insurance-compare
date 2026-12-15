@@ -34,6 +34,13 @@ class RemainingSourcesTests(unittest.TestCase):
     def test_regular_html_not_numeric_rate_verification(self):
         self.assertEqual(classify_response(200,b"<html>rate</html>","text/html"),
                          "REACHABLE_RATE_VALUES_UNVERIFIED")
+    def test_http_200_security_challenge_is_not_a_rate_page(self):
+        for body in (b'<iframe src="/_Incapsula_Resource"></iframe>',
+                     b'Additional security check is required',
+                     b'<html>Access denied</html>'):
+            with self.subTest(body=body):
+                self.assertEqual(classify_response(200,body,"text/html"),
+                                 "SECURITY_CHALLENGE_ACCESS_REVIEW_REQUIRED")
     def test_duplicate_product_rejected(self):
         catalog=json.loads(json.dumps(self.catalog))
         catalog["sources"][0]["id"]=catalog["sources"][1]["id"]
