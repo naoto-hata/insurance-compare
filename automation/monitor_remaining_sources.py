@@ -47,6 +47,13 @@ def classify_response(status, body, content_type):
         return "HTTP_STATUS_REVIEW_REQUIRED"
     if not body:
         return "EMPTY_SOURCE_REVIEW_REQUIRED"
+    # A security challenge may return HTTP 200, but is not an official rate table.
+    sample = body.lower()
+    if any(marker in sample for marker in (
+        b"_incapsula_resource", b"additional security check is required",
+        b"captcha challenge", b"cf-challenge", b"access denied",
+    )):
+        return "SECURITY_CHALLENGE_ACCESS_REVIEW_REQUIRED"
     if body.startswith(b"%PDF") or "application/pdf" in content_type.lower():
         return "OFFICIAL_PDF_ACCESSIBLE_NOT_PARSED"
     if len(body) > MAX_BYTES:
