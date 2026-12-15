@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -22,10 +23,20 @@ rows = []
 for name, url in SOURCES:
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; InsuranceRateSourceMonitor/1.0)"})
-        with urllib.request.urlopen(req, timeout=22) as response:
-            kind = response.headers.get("Content-Type", "")
-            body = response.read(1200000)
-            status = response.status
+        # Retry transient network failures only; do not bypass access restrictions.
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=22) as response:
+                    kind = response.headers.get("Content-Type", "")
+                    body = response.read(1200000)
+                    status = response.status
+                break
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                if isinstance(exc, urllib.error.HTTPError) and exc.code not in (408, 500, 502, 503, 504):
+                    raise
+                if attempt == 2:
+                    raise
+                time.sleep(2 ** attempt)
         decoded = body.decode("utf-8", errors="replace")
         # This is a connectivity check, NOT a validation of the new rates.
         result = "取得可・数値未照合" if status == 200 and body else "空の応答"
@@ -40,7 +51,7 @@ for name, url in SOURCES:
         safe_type = type(exc).__name__
         if safe_type not in ("HTTPError", "URLError", "TimeoutError", "SSLError", "ValueError", "OSError"):
             safe_type = "OtherAccessError"
-        rows.append({"name": name, "url": url, "status": "取得失敗・要確認", "error_category": safe_type, "content_sha256": None})
+        rows.append({"name": name, "url": url, "status": "取得失敗・要確認", "error_category": safe_type, "http": exc.code if isinstance(exc, urllib.error.HTTPError) else None, "content_sha256": None})
 previous_status = {}
 try:
     previous = json.loads(Path("rates/status.json").read_text(encoding="utf-8"))
@@ -59,7 +70,12 @@ report = [f"# 一時払利率・公式情報監視 {period_start}～{period_end}
           "| 商品 | 監視結果 | 公式URL |", "|---|---|---|"]
 for r in rows:
     changed = "／ページ内容に変化（利率変更とは限らない）" if r["content_changed"] else ""
-    report.append(f"| {r['name']} | {r['status']}{changed} | [開く]({r['url']}) |")
+    diagnostic = ""
+    if r.get("error_category"):
+        diagnostic = f"／{r['error_category']}"
+        if r.get("http") is not None:
+            diagnostic += f" HTTP {r['http']}"
+    report.append(f"| {r['name']} | {r['status']}{changed}{diagnostic} | [開く]({r['url']}) |")
 report += ["", "数値の自動取得・突合・公開は各社ごとの検証済みパーサー実装後に有効化します。"]
 output = "\n".join(report)
 Path("rate-monitor-report.md").write_text(output, encoding="utf-8")
