@@ -51,7 +51,7 @@
     {
       "id": "fwd",
       "name": "FWD円建一時払変額年金（ラチェット）",
-      "official_url": "https://customer.fwdlife.co.jp/seimei/rate/AccumulatedInterestRateDistributionRate.html"
+      "official_url": "https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do"
     },
     {
       "id": "moon",
@@ -66,7 +66,7 @@
     {
       "id": "sony",
       "name": "指定通貨建積立利率更改型一時払終身保険（無告知型）",
-      "official_url": "https://www.sonylife.co.jp/rate/accumulation_interest_rate/"
+      "official_url": "https://www.sonylife.co.jp/rate/accumulation_interest_rate"
     }
   ]
 }
