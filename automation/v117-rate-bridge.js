@@ -106,7 +106,8 @@ function applyRows(page,approved) {
     if(p.rates.some(r=>r.period===approved.start+"～"+approved.end))
       throw Error("Unreviewed rate values present for new period");
     const readable=approved.start.replaceAll("-","/")+"～"+approved.end.replaceAll("-","/");
-    p.rateChecked="未確認（"+readable+"）";
+    const target=p.id==="medicare"?[day.slice(0,8)+"01",halfMonth(day.slice(0,8)+"16")[1]].join("～").replaceAll("-","/"):readable;
+    p.rateChecked="未確認（"+target+"）";
     p.rateReview="対象期間 "+readable+" の利率は公式の全条件を照合できていないため確認待ち。過去の数字は現行利率ではありません。";
     p.missingReason="対象期間 "+readable+"：公式利率確認待ち。古い数字は「旧版（履歴）」でのみ参照可能。ご提案時は公式の利率表・設計書をご確認ください。";
   }
@@ -226,12 +227,12 @@ function applyPendingStatus(page,verifiedIds,today){
       p.rateurl="https://www.axa.co.jp/product/saving/spw/";
       detail="定額部分の積立利率は設計書・公式利率表で確認待ち。変額部分の運用成績や為替レートは積立利率ではありません。リンク先は商品説明です。";
     }else if(p.id==="medicare"){
-      detail="契約時に確定する予定利率は公式数値・設計書を確認待ち。半月ごとの予定利率公表は未確認。リンク先は商品説明です。";
+      detail="公式パンフレットでは毎月1日に予定利率を設定し、契約日の利率が保険期間中適用されます。当月の数値は設計書で確認待ち。リンク先は商品説明です。";
     }else if(p.id==="gib"){
-      detail="公式利率表と新契約条件の確認待ち。";
+      detail="毎月1日・16日の設定。通貨・適用期間・型・年齢・定期引出の有無を区別し、公式利率表を確認待ち。";
     }
-    p.rateReview="比較対象期間 "+readable+"："+detail;
-    p.missingReason="比較対象期間 "+readable+"：公式利率確認待ち。"+detail+" 過去の数値は旧版（履歴）でのみ参照し、提案時は最新の設計書を確認。";
+    p.rateReview="比較対象期間 "+target+"："+detail;
+    p.missingReason="比較対象期間 "+target+"：公式利率確認待ち。"+detail+" 過去の数値は旧版（履歴）でのみ参照し、提案時は最新の設計書を確認。";
   }
   return page.slice(0,begin+mark.length)+encoded(JSON.stringify(products))+page.slice(endModel+1);
 }

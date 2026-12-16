@@ -190,17 +190,17 @@ for(const p of statuses){
   const b=finalProducts.find(x=>x.id===p.id);
   assert.deepEqual(p.rates,b.rates,"Status refresh changed numeric records "+p.id);
   if(["sunny","bewithusd","bewithjpy","upside","medicare","gib"].includes(p.id)){
-    assert.match(p.missingReason,/2026\/12\/16～2026\/12\/31/);
+    assert.match(p.missingReason,p.id==="medicare"?/2026\/12\/01～2026\/12\/31/:/2026\/12\/16～2026\/12\/31/);
     assert.match(p.missingReason,/公式利率確認待ち/);
     assert.match(p.rateChecked,/未確認/);
   }else assert.deepEqual(p,b);
 }
 assert.match(statuses.find(p=>p.id==="sunny").rateReview,/米ドル5年・豪ドル10年/);
 assert.equal(statuses.find(p=>p.id==="upside").rateurl,"https://www.axa.co.jp/product/saving/spw/");
-assert.match(statuses.find(p=>p.id==="medicare").rateReview,/半月ごとの予定利率公表は未確認/);
+assert.match(statuses.find(p=>p.id==="medicare").rateReview,/毎月1日/);
 const next=getProducts(api.applyPendingStatus(original,[],"2027-01-01"));
 for(const p of next){
-  assert.match(p.rateChecked,/未確認（2027\/01\/01～2027\/01\/15）/);
+  assert.match(p.rateChecked,p.id==="medicare"?/未確認（2027\/01\/01～2027\/01\/31）/:/未確認（2027\/01\/01～2027\/01\/15）/);
   assert.deepEqual(p.rates,before.find(x=>x.id===p.id).rates);
 }
 console.log("PASS: all 13 products get current review statuses even when source fetch fails; numeric history untouched.");
@@ -209,6 +209,8 @@ const overviewCtx={window:{}};
 new vm.Script(fs.readFileSync(path.join(ROOT,"automation/rates-overview.js"),"utf8")).runInNewContext(overviewCtx);
 const overview=overviewCtx.window.__rateOverviewTest;
 assert.equal(overview.catalog.length,13);
+assert.equal(JSON.stringify(overview.period("2028-02-16","medicare")),JSON.stringify(["2028-02-01","2028-02-29"]));
+assert.equal(JSON.stringify(overview.period("2026-12-16","gib")),JSON.stringify(["2026-12-16","2026-12-31"]));
 const snapshotCore={rows,start:"2026-12-16",end:"2026-12-31"};
 const snapshotBatches=[...batches,...sonyBatch,...fwdBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
 const overviewRows=overview.collect(snapshotCore,snapshotBatches,"2026-12-16");

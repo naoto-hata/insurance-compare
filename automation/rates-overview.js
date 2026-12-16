@@ -9,20 +9,21 @@ const catalog=[
 ["upside","アクサ生命","アップサイドプラス","定額部分の積立利率を確認待ち。変額部分・為替レートは別指標。","https://www.axa.co.jp/product/saving/spw/"],
 ["enjoy","マニュライフ生命","未来を楽しむ終身保険","対象期間の公式データ確認待ち。"],
 ["connect","マニュライフ生命","未来につなげる終身保険v2","対象期間の公式データ確認待ち。"],
-["medicare","メディケア生命","メディフィット一時払終身＋がん","予定利率を確認待ち。半月公表は未確認。","https://www.medicarelife.com/products/shop/medifit_ig/"],
+["medicare","メディケア生命","メディフィット一時払終身＋がん","毎月1日に予定利率を設定。契約時の利率が保険期間中適用。今月の数値は設計書で確認待ち。","https://www.medicarelife.com/products/shop/medifit_ig/"],
 ["fwd","FWD生命","FWD円建年金（ラチェット）","対象期間の公式データ確認待ち。"],
 ["moon","オリックス生命","Moonshot（ムーンショット）","対象期間の公式データ確認待ち。"],
-["gib","ジブラルタ生命","積立利率更改型一時払終身保険（23）","公式利率表と新契約条件を確認待ち。"],
+["gib","ジブラルタ生命","積立利率更改型一時払終身保険（23）","毎月1日・16日設定。通貨・適用期間・型・年齢・定期引出の有無を区別して確認待ち。","https://www.gib-life.co.jp/st/intro/products/kyotsu/rate/tatsuka_syushin_23/fxrate/"],
 ["sony","ソニー生命","指定通貨建積立利率更改型一時払終身保険（無告知型）","対象期間の公式データ確認待ち。"]
 ];
+const reference={medicare:["公式パンフレット（予定利率の設定日）","https://medicarelife.com/products/corporation/medifit_ig/pdf/shop_medifitig_pamph.pdf#page=3"],gib:["公式資料（利率適用条件）","https://www.gib-life.co.jp/st/about/is_pdf/tatsuuka_syushin_23_detail_lc.pdf#page=1"],sunny:["追加プランの公式発表","https://www.metlife.co.jp/about/press/2026/260929/"],bewithusd:["代理店・銀行窓口の確認方法","https://faq.metlife.co.jp/answer/68ad57724909579af82cce2b/"],bewithjpy:["公式商品説明","https://www.metlife.co.jp/products/life/spiswl/"]};
 const byId=new Map(catalog.map(x=>[x[0],x]));
 const cc={JPY:"円",USD:"米ドル",AUD:"豪ドル"};
 const direct=["present","receive","moon"];
 const percent=n=>n.toFixed(2)+"%";
-function period(today){
+function period(today,id){
  const [y,m,d]=today.split("-").map(Number);
  const last=new Date(Date.UTC(y,m,0)).getUTCDate();
- return [today.slice(0,8)+(d<=15?"01":"16"),today.slice(0,8)+(d<=15?"15":String(last))];
+ return [today.slice(0,8)+(id==="medicare"||d<=15?"01":"16"),today.slice(0,8)+(id==="medicare"||d>15?String(last):"15")];
 }
 function collect(core,batches,today){
  const [start,end]=period(today),rows=[];
@@ -62,7 +63,7 @@ async function run(){
  for(const [id,company,name,reason,url] of catalog){
   const item=node("article","","item"),rs=rows.filter(r=>r.id===id);
   item.append(node("div",company,"company"),node("div",name,"product"),node("div",rs.length?rs[0].method+"・"+rs.length+"条件":"確認待ち",rs.length?"good":"wait"));
-  if(!rs.length){item.append(node("div",reason,"status"));if(url){const a=node("a","公式情報");a.href=url;item.append(a);}}
+  if(!rs.length){const [from,to]=period(day,id);item.append(node("div","確認対象："+from.replaceAll("-","/")+"～"+to.replaceAll("-","/"),"status"),node("div",reason,"status"));if(url){const a=node("a","公式情報");a.href=url;item.append(a);}if(reference[id]){const [label,href]=reference[id];const a=node("a",label);a.href=href;item.append(a);}}
   el("products").append(item);
   const option=node("option",name);option.value=id;el("product").append(option);
  }
