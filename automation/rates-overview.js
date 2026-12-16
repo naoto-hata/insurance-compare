@@ -1,0 +1,84 @@
+(function(root){
+"use strict";
+const catalog=[
+["sunny","メットライフ生命","サニーガーデン プライム","代理店用公式利率表を確認待ち。米ドル5年・豪ドル10年の追加条件も対象。","https://www.metlife.co.jp/lf1/ahp805/08.html"],
+["bewithusd","メットライフ生命","ビー ウィズ ユー プラスⅡ（米ドル建）","代理店用公式利率表を確認待ち。","https://www.metlife.co.jp/lf1/ahp770/08.html"],
+["bewithjpy","メットライフ生命","ビー ウィズ ユー プラスⅡ（円建）","代理店用公式利率表を確認待ち。","https://www.metlife.co.jp/lf1/ahp771/08.html"],
+["present","第一フロンティア生命","プレミアプレゼント5","対象期間の公式データ確認待ち。"],
+["receive","第一フロンティア生命","プレミアレシーブ2","対象期間の公式データ確認待ち。"],
+["upside","アクサ生命","アップサイドプラス","定額部分の積立利率を確認待ち。変額部分・為替レートは別指標。","https://www.axa.co.jp/product/saving/spw/"],
+["enjoy","マニュライフ生命","未来を楽しむ終身保険","対象期間の公式データ確認待ち。"],
+["connect","マニュライフ生命","未来につなげる終身保険v2","対象期間の公式データ確認待ち。"],
+["medicare","メディケア生命","メディフィット一時払終身＋がん","予定利率を確認待ち。半月公表は未確認。","https://www.medicarelife.com/products/shop/medifit_ig/"],
+["fwd","FWD生命","FWD円建年金（ラチェット）","対象期間の公式データ確認待ち。"],
+["moon","オリックス生命","Moonshot（ムーンショット）","対象期間の公式データ確認待ち。"],
+["gib","ジブラルタ生命","積立利率更改型一時払終身保険（23）","公式利率表と新契約条件を確認待ち。"],
+["sony","ソニー生命","指定通貨建積立利率更改型一時払終身保険（無告知型）","対象期間の公式データ確認待ち。"]
+];
+const byId=new Map(catalog.map(x=>[x[0],x]));
+const cc={JPY:"円",USD:"米ドル",AUD:"豪ドル"};
+const direct=["present","receive","moon"];
+const percent=n=>n.toFixed(2)+"%";
+function period(today){
+ const [y,m,d]=today.split("-").map(Number);
+ const last=new Date(Date.UTC(y,m,0)).getUTCDate();
+ return [today.slice(0,8)+(d<=15?"01":"16"),today.slice(0,8)+(d<=15?"15":String(last))];
+}
+function collect(core,batches,today){
+ const [start,end]=period(today),rows=[];
+ if(core&&core.start===start&&core.end===end){
+  for(const r of core.rows)if(direct.includes(r.id))rows.push({...r,method:"直接自動取得"});
+ }
+ for(const b of batches){
+  if(b.start!==start||b.end!==end||!byId.has(b.id)||direct.includes(b.id))continue;
+  for(const r of b.rows)rows.push({...r,id:b.id,method:"公式ページ確認",note:r.reviewExtra||(b.id==="sony"?"特約付加時は所定の率を控除。":"")});
+ }
+ return rows;
+}
+root.__rateOverviewTest={catalog,period,collect};
+if(typeof document==="undefined")return;
+const el=id=>document.getElementById(id);
+function node(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n;}
+function todayJst(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const x=Object.fromEntries(p.map(a=>[a.type,a.value]));return x.year+"-"+x.month+"-"+x.day;}
+async function fetchText(path,limit){
+ const url=new URL(path,location.href).href,abort=new AbortController(),timer=setTimeout(()=>abort.abort(),7000);
+ try{const r=await fetch(url,{cache:"no-store",credentials:"omit",signal:abort.signal});
+ if(!r.ok||r.url!==url)throw Error("unavailable");
+ const s=await r.text();if(s.length>limit)throw Error("size");return s;}finally{clearTimeout(timer);}
+}
+async function run(){
+ const day=todayJst(),[start,end]=period(day),api=root.__v117RateBridgeTest;
+ el("period").textContent="対象期間（日本時間）："+start.replaceAll("-","/")+" ～ "+end.replaceAll("-","/");
+ let core=null,batches=[];
+ if(api){
+  const jobs=[fetchText("./rates-current.html",40000).then(s=>{core=api.parseRows(s,DOMParser,day);}).catch(()=>{}),
+   ...[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]]].map(([name,ids])=>fetchText("./rates/"+name+"-reviewed.json",16000).then(s=>{batches.push(...api.parseSupplement(JSON.parse(s),day).filter(b=>ids.includes(b.id)));}).catch(()=>{}))];
+  await Promise.all(jobs);
+ }
+ const rows=collect(core,batches,day),seen=new Set(rows.map(r=>r.id));
+ const auto=new Set(rows.filter(r=>r.method==="直接自動取得").map(r=>r.id)).size;
+ el("summary").textContent=seen.size+" / 13 商品確認済み・"+rows.length+"条件";
+ const p=node("p","直接自動取得 "+auto+"商品 ／ 公式ページ確認 "+(seen.size-auto)+"商品 ／ 確認待ち "+(13-seen.size)+"商品");el("summary").after(p);
+ for(const [id,company,name,reason,url] of catalog){
+  const item=node("article","","item"),rs=rows.filter(r=>r.id===id);
+  item.append(node("div",company,"company"),node("div",name,"product"),node("div",rs.length?rs[0].method+"・"+rs.length+"条件":"確認待ち",rs.length?"good":"wait"));
+  if(!rs.length){item.append(node("div",reason,"status"));if(url){const a=node("a","公式情報");a.href=url;item.append(a);}}
+  el("products").append(item);
+  const option=node("option",name);option.value=id;el("product").append(option);
+ }
+ function render(){
+  const c=el("currency").value,p=el("product").value;
+  const list=rows.filter(r=>(!c||r.currency===c)&&(!p||r.id===p)).sort((a,b)=>catalog.findIndex(x=>x[0]===a.id)-catalog.findIndex(x=>x[0]===b.id));
+  const body=el("rows");body.replaceChildren();el("empty").hidden=list.length>0;el("count").textContent=list.length+"条件";
+  for(const r of list){
+   const tr=node("tr",""),name=byId.get(r.id)[2];
+   for(const [i,t] of [name,cc[r.currency],r.label,r.term,r.lo+"～"+r.hi+"歳",percent(r.value),r.payout?percent(r.payout.male)+"／"+percent(r.payout.female):"—",r.method].entries()){
+    const td=node("td",t,i===5?"rate":"");if(i===5&&r.note)td.append(node("small",r.note));tr.append(td);
+   }
+   body.append(tr);
+  }
+ }
+ el("currency").addEventListener("change",render);el("product").addEventListener("change",render);render();
+}
+run().catch(()=>{el("summary").textContent="確認できませんでした。再読み込みしてください。";});
+})(window);

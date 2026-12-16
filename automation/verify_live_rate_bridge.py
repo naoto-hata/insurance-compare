@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only deployment check for v117 official-rate integration.
 
-Fetches only five small public files (index, rate bridge and reviewed rates). Never
+Fetches only small public files (index, rate bridge and reviewed rates). Never
 downloads the 32 large mixed-content v117 fragments, insurer documents, PDFs,
 or customer-facing source material. Only prints status, never HTML/JS content.
 """
@@ -16,6 +16,8 @@ ROOT=Path(__file__).resolve().parents[1]
 SITE="https://naoto-hata.github.io/insurance-compare/"
 ALLOWED={
     "index.html":10_000,
+    "rates-overview.html":10_000,
+    "automation/rates-overview.js":12_000,
     "automation/v117-rate-bridge.js":22_000,
     "rates/manulife-reviewed.json":16_000,
     "rates/sony-reviewed.json":16_000,

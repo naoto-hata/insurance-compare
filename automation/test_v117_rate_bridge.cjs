@@ -204,3 +204,20 @@ for(const p of next){
   assert.deepEqual(p.rates,before.find(x=>x.id===p.id).rates);
 }
 console.log("PASS: all 13 products get current review statuses even when source fetch fails; numeric history untouched.");
+
+const overviewCtx={window:{}};
+new vm.Script(fs.readFileSync(path.join(ROOT,"automation/rates-overview.js"),"utf8")).runInNewContext(overviewCtx);
+const overview=overviewCtx.window.__rateOverviewTest;
+assert.equal(overview.catalog.length,13);
+const snapshotCore={rows,start:"2026-12-16",end:"2026-12-31"};
+const snapshotBatches=[...batches,...sonyBatch,...fwdBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
+const overviewRows=overview.collect(snapshotCore,snapshotBatches,"2026-12-16");
+assert.equal(overviewRows.length,86);
+assert.equal(new Set(overviewRows.map(r=>r.id)).size,7);
+assert.equal(overview.collect(snapshotCore,snapshotBatches,"2027-01-01").length,0);
+assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,32);
+const overviewHtml=fs.readFileSync(path.join(ROOT,"rates-overview.html"),"utf8");
+assert.match(overviewHtml,/rates-current\.html/);
+assert.match(overviewHtml,/automation\/v117-rate-bridge\.js/);
+assert.match(overviewHtml,/automation\/rates-overview\.js/);
+console.log("PASS: all-product overview displays 86 verified rows, expires current data, and supports independent reviewed-source fallback.");

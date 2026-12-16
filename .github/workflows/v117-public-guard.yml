@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'rates-overview.html'
+      - 'automation/rates-overview.js'
       - 'rates-current.html'
       - 'rates/manulife-reviewed.json'
       - 'rates/sony-reviewed.json'
@@ -39,6 +41,7 @@ jobs:
       - name: Check all 54 approved rates are embedded only in v117 single-premium model
         run: |
           node --check automation/v117-rate-bridge.js
+          node --check automation/rates-overview.js
           node automation/test_v117_rate_bridge.cjs
       - name: Verify deployed v117 launcher and rate integration script match main
         run: python automation/verify_live_rate_bridge.py
