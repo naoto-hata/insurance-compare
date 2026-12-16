@@ -183,3 +183,24 @@ assert.equal(api.parseSupplement(badFwd,fwdDay).length,0);
 const fwdExpired=new Date(Date.parse(fwdDoc.products.fwd.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
 assert.equal(api.parseSupplement(fwdDoc,fwdExpired).length,0);
 console.log("PASS: 3 FWD current rate and allocation rows with correct rate basis and expiry.");
+
+const statusPage=api.applyPendingStatus(fwdExtra.page,["present","receive","moon","enjoy","connect","sony","fwd"],"2026-12-16");
+const statuses=getProducts(statusPage);
+for(const p of statuses){
+  const b=finalProducts.find(x=>x.id===p.id);
+  assert.deepEqual(p.rates,b.rates,"Status refresh changed numeric records "+p.id);
+  if(["sunny","bewithusd","bewithjpy","upside","medicare","gib"].includes(p.id)){
+    assert.match(p.missingReason,/2026\/12\/16～2026\/12\/31/);
+    assert.match(p.missingReason,/公式利率確認待ち/);
+    assert.match(p.rateChecked,/未確認/);
+  }else assert.deepEqual(p,b);
+}
+assert.match(statuses.find(p=>p.id==="sunny").rateReview,/米ドル5年・豪ドル10年/);
+assert.equal(statuses.find(p=>p.id==="upside").rateurl,"https://www.axa.co.jp/product/saving/spw/");
+assert.match(statuses.find(p=>p.id==="medicare").rateReview,/半月ごとの予定利率公表は未確認/);
+const next=getProducts(api.applyPendingStatus(original,[],"2027-01-01"));
+for(const p of next){
+  assert.match(p.rateChecked,/未確認（2027\/01\/01～2027\/01\/15）/);
+  assert.deepEqual(p.rates,before.find(x=>x.id===p.id).rates);
+}
+console.log("PASS: all 13 products get current review statuses even when source fetch fails; numeric history untouched.");

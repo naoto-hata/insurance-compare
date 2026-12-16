@@ -107,7 +107,7 @@ function applyRows(page,approved) {
       throw Error("Unreviewed rate values present for new period");
     const readable=approved.start.replaceAll("-","/")+"～"+approved.end.replaceAll("-","/");
     p.rateChecked="未確認（"+readable+"）";
-    p.rateReview="対象期間 "+readable+" の利率は公式の全条件を照合できていないため確認待ち。11月以前の数字は現行利率ではありません。";
+    p.rateReview="対象期間 "+readable+" の利率は公式の全条件を照合できていないため確認待ち。過去の数字は現行利率ではありません。";
     p.missingReason="対象期間 "+readable+"：公式利率確認待ち。古い数字は「旧版（履歴）」でのみ参照可能。ご提案時は公式の利率表・設計書をご確認ください。";
   }
   const newModel=encoded(JSON.stringify(products));
@@ -174,13 +174,14 @@ function parseSupplement(doc,today){
   return batches;
 }
 function applySupplement(page,batches){
-  if(!batches.length)return {page,count:0};
+  if(!batches.length)return {page,count:0,appliedIds:[]};
   const frameStart=page.indexOf('<iframe id="single"'),frameEnd=page.indexOf("</iframe>",frameStart);
   const mark="const PRODUCTS=",begin=page.indexOf(mark,frameStart),end=page.indexOf("];",begin+mark.length);
   if(frameStart<0||frameEnd<0||begin<frameStart||end<begin||end>frameEnd)throw Error("single-premium model changed");
   const products=JSON.parse(decoded(page.slice(begin+mark.length,end+1)));
   if(!Array.isArray(products)||products.length!==13)throw Error("catalog changed");
   let count=0;
+  const appliedIds=[];
   for(const b of batches){
     const spec=SUPPLEMENT[b.id],p=products.find(x=>x.id===b.id);
     if(!spec||!p||p.name!==spec.name||p.company!==(spec.company||"マニュライフ生命")||p.rateurl!==(spec.archiveUrl||spec.url)||
@@ -199,9 +200,40 @@ function applySupplement(page,batches){
     if(spec.archiveUrl)p.rateurl=spec.url;
     p.rateReview="公式サイト表示を確認済み（"+period+"）。直接取得ではなく確認データの反映です。";
     p.missingReason="対象条件がない場合は、公式の最新設計書をご確認ください。";
-    count++;
+    count++;appliedIds.push(b.id);
   }
-  return {page:count?page.slice(0,begin+mark.length)+encoded(JSON.stringify(products))+page.slice(end+1):page,count};
+  return {page:count?page.slice(0,begin+mark.length)+encoded(JSON.stringify(products))+page.slice(end+1):page,count,appliedIds};
+}
+// Refresh status even when a source is unavailable or a new half-month has
+// started. Rate numbers and historical records are never modified here.
+function applyPendingStatus(page,verifiedIds,today){
+  const day=today||nowJst(),[start,end]=halfMonth(day);
+  const readable=start.replaceAll("-","/")+"～"+end.replaceAll("-","/");
+  const frameStart=page.indexOf('<iframe id="single"'),frameEnd=page.indexOf("</iframe>",frameStart);
+  const mark="const PRODUCTS=",begin=page.indexOf(mark,frameStart),endModel=page.indexOf("];",begin+mark.length);
+  if(frameStart<0||frameEnd<0||begin<frameStart||endModel<begin||endModel>frameEnd)throw Error("single-premium model changed");
+  const products=JSON.parse(decoded(page.slice(begin+mark.length,endModel+1)));
+  if(!Array.isArray(products)||products.length!==13)throw Error("catalog changed");
+  const verified=new Set(verifiedIds);
+  for(const p of products){
+    if(verified.has(p.id))continue;
+    p.rateChecked="未確認（"+readable+"）";
+    let detail="対象期間の公式利率・適用条件の確認待ち。";
+    if(["sunny","bewithusd","bewithjpy"].includes(p.id)){
+      detail="メットライフの代理店向け公式利率表の確認待ち。銀行窓口の条件と区別します。";
+      if(p.id==="sunny")detail+="米ドル5年・豪ドル10年の追加プランも確認対象。";
+    }else if(p.id==="upside"){
+      p.rateurl="https://www.axa.co.jp/product/saving/spw/";
+      detail="定額部分の積立利率は設計書・公式利率表で確認待ち。変額部分の運用成績や為替レートは積立利率ではありません。リンク先は商品説明です。";
+    }else if(p.id==="medicare"){
+      detail="契約時に確定する予定利率は公式数値・設計書を確認待ち。半月ごとの予定利率公表は未確認。リンク先は商品説明です。";
+    }else if(p.id==="gib"){
+      detail="公式利率表と新契約条件の確認待ち。";
+    }
+    p.rateReview="比較対象期間 "+readable+"："+detail;
+    p.missingReason="比較対象期間 "+readable+"：公式利率確認待ち。"+detail+" 過去の数値は旧版（履歴）でのみ参照し、提案時は最新の設計書を確認。";
+  }
+  return page.slice(0,begin+mark.length)+encoded(JSON.stringify(products))+page.slice(endModel+1);
 }
 async function fetchReviewed(path,ids){
   const abort=new AbortController(),kill=setTimeout(()=>abort.abort(),6000);
@@ -232,10 +264,13 @@ async function integrateCore(page) {
 async function integrate(page){
   const base=await integrateCore(page);
   const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"]),fetchReviewed("./rates/fwd-reviewed.json",["fwd"])] )).flat();
-  let supplement={page:base.page,count:0};
+  let supplement={page:base.page,count:0,appliedIds:[]};
   try{supplement=applySupplement(base.page,batches);}catch(e){/* Preserve verified core on malformed supplemental data. */}
-  return {...base,page:supplement.page,supplementCount:supplement.count};
+  const verifiedIds=[...(base.applied?Object.keys(PRODUCTS):[]),...supplement.appliedIds];
+  let statusPage=supplement.page;
+  try{statusPage=applyPendingStatus(statusPage,verifiedIds);}catch(e){/* Preserve the validated source model. */}
+  return {...base,page:statusPage,supplementCount:supplement.count};
 }
 root.integrateV117OfficialRates=integrate;
-root.__v117RateBridgeTest={parseRows,applyRows,decoded,encoded,parseSupplement,applySupplement};
+root.__v117RateBridgeTest={parseRows,applyRows,decoded,encoded,parseSupplement,applySupplement,applyPendingStatus};
 })(window);
