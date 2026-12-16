@@ -106,8 +106,7 @@ function applyRows(page,approved) {
     if(p.rates.some(r=>r.period===approved.start+"～"+approved.end))
       throw Error("Unreviewed rate values present for new period");
     const readable=approved.start.replaceAll("-","/")+"～"+approved.end.replaceAll("-","/");
-    const target=p.id==="medicare"?[day.slice(0,8)+"01",halfMonth(day.slice(0,8)+"16")[1]].join("～").replaceAll("-","/"):readable;
-    p.rateChecked="未確認（"+target+"）";
+    p.rateChecked="未確認（"+readable+"）";
     p.rateReview="対象期間 "+readable+" の利率は公式の全条件を照合できていないため確認待ち。過去の数字は現行利率ではありません。";
     p.missingReason="対象期間 "+readable+"：公式利率確認待ち。古い数字は「旧版（履歴）」でのみ参照可能。ご提案時は公式の利率表・設計書をご確認ください。";
   }
@@ -218,7 +217,8 @@ function applyPendingStatus(page,verifiedIds,today){
   const verified=new Set(verifiedIds);
   for(const p of products){
     if(verified.has(p.id))continue;
-    p.rateChecked="未確認（"+readable+"）";
+    const target=p.id==="medicare"?[day.slice(0,8)+"01",halfMonth(day.slice(0,8)+"16")[1]].join("～").replaceAll("-","/"):readable;
+    p.rateChecked="未確認（"+target+"）";
     let detail="対象期間の公式利率・適用条件の確認待ち。";
     if(["sunny","bewithusd","bewithjpy"].includes(p.id)){
       detail="メットライフの代理店向け公式利率表の確認待ち。銀行窓口の条件と区別します。";
