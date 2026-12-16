@@ -129,3 +129,30 @@ assert.equal(api.parseSupplement(altered,reviewedDay).length,1);
 const tomorrow=new Date(Date.parse(supplementDoc.products.enjoy.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
 assert.equal(api.parseSupplement(supplementDoc,tomorrow).length,0);
 console.log("PASS: 19 browser-reviewed Manulife conditions; independent period, duplicate and numeric gates.");
+
+const sonyDoc=JSON.parse(fs.readFileSync(path.join(ROOT,"rates/sony-reviewed.json"),"utf8"));
+const sonyDay=sonyDoc.products.sony.checked_on;
+const sonyBatch=api.parseSupplement(sonyDoc,sonyDay);
+assert.equal(sonyBatch.length,1);
+assert.equal(sonyBatch[0].rows.length,10);
+const sonyExtra=api.applySupplement(extra.page,sonyBatch);
+assert.equal(sonyExtra.count,1);
+const combined=getProducts(sonyExtra.page);
+const sonyProduct=combined.find(p=>p.id==="sony");
+assert.equal(sonyProduct.rateurl,"https://www.sonylife.co.jp/rate/accumulation_interest_rate");
+const sonyRates=sonyProduct.rates.filter(r=>r.period===sonyBatch[0].start+"～"+sonyBatch[0].end);
+assert.equal(sonyRates.length,10);
+for(const r of sonyRates){
+  assert.ok(sonyBatch[0].rows.some(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value));
+  assert.match(r.extra,/特約付加時/);
+}
+for(const p of combined.filter(p=>p.id!=="sony"))assert.equal(JSON.stringify(p),JSON.stringify(extended.find(x=>x.id===p.id)));
+const badSony=JSON.parse(JSON.stringify(sonyDoc));
+badSony.products.sony.source_url="https://example.com";
+assert.equal(api.parseSupplement(badSony,sonyDay).length,0);
+badSony.products.sony.source_url=sonyDoc.products.sony.source_url;
+badSony.products.sony.rates.pop();
+assert.equal(api.parseSupplement(badSony,sonyDay).length,0);
+const sonyExpired=new Date(Date.parse(sonyDoc.products.sony.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+assert.equal(api.parseSupplement(sonyDoc,sonyExpired).length,0);
+console.log("PASS: 10 independently browser-reviewed Sony conditions with rider caveat and expiry.");

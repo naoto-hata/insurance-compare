@@ -115,6 +115,8 @@ function applyRows(page,approved) {
 }
 
 const SUPPLEMENT={
+  sony:{name:"指定通貨建積立利率更改型一時払終身保険（無告知型）",company:"ソニー生命",url:"https://www.sonylife.co.jp/rate/accumulation_interest_rate",archiveUrl:"https://www.sonylife.co.jp/rate/accumulation_interest_rate/",
+    dims:[["USD",10,15,74],["USD",10,75,90],["USD",20,10,74],["USD",20,75,80],["USD",30,5,70],["JPY",10,10,74],["JPY",10,75,90],["JPY",20,5,74],["JPY",20,75,80],["JPY",30,0,70]].map(([c,t,lo,hi])=>[c,`保証期間${t}年`,`${t}年`,lo,hi])},
   enjoy:{name:"未来を楽しむ終身保険",url:"https://www.manulife.co.jp/ja/individual/rates/tanoshimusyushin/int.html",
     dims:[["USD","定額部分／10年","10年",15,80],["AUD","定額部分／10年","10年",15,80],["USD","定額部分／15年","15年",15,87],["AUD","定額部分／15年","15年",15,87]]},
   connect:{name:"未来につなげる終身保険v2",url:"https://www.manulife.co.jp/ja/individual/rates/miraisyushinv2-1/ln-baseint.html",
@@ -138,6 +140,10 @@ function parseSupplement(doc,today){
       if(!p||p.source_url!==spec.url||p.effective_from!==start||p.effective_through!==end||
           typeof p.checked_on!=="string"||!PERIOD_RE.test(p.checked_on)||p.checked_on<start||p.checked_on>day||
           p.method!=="official_browser_review"||!Array.isArray(p.rates)||p.rates.length!==spec.dims.length)throw Error("incomplete or expired supplement");
+      if(id==="sony"){
+        const [y,m,d]=start.split("-").map(Number);
+        if(p.source_period_label!==`${y}年${m}月${d}日～${m}月${d===1?"15日":"末日"}`)throw Error("Sony source selection differs from effective period");
+      }
       const known=new Set(spec.dims.map(d=>key(id,...d))),seen=new Set(),rows=[];
       for(const r of p.rates){
         if(!r||typeof r.value!=="number"||!Number.isFinite(r.value)||r.value<0||r.value>20||
@@ -165,34 +171,35 @@ function applySupplement(page,batches){
   let count=0;
   for(const b of batches){
     const spec=SUPPLEMENT[b.id],p=products.find(x=>x.id===b.id);
-    if(!spec||!p||p.name!==spec.name||p.company!=="マニュライフ生命"||p.rateurl!==spec.url||
+    if(!spec||!p||p.name!==spec.name||p.company!==(spec.company||"マニュライフ生命")||p.rateurl!==(spec.archiveUrl||spec.url)||
        !Array.isArray(p.rates))continue;
     const records=[];
     for(const r of b.rows){
       const matches=p.rates.filter(x=>x.currency===r.currency&&x.label===r.label&&x.term===r.term&&x.lo===r.lo&&x.hi===r.hi);
       if(!matches.length||matches[0].payout!=null)break;
-      records.push({...matches[0],...r,extra:"公式サイト表示を確認した利率。募集・申込時は最新設計書をご確認ください。"});
+      records.push({...matches[0],...r,extra:b.id==="sony"?"公式表示確認済み。初期円換算死亡保険金最低保証特約付加時は所定の率が控除されます。最新設計書を確認。":"公式サイト表示を確認した利率。募集・申込時は最新設計書をご確認ください。"});
     }
     if(records.length!==spec.dims.length)continue;
     const period=b.start+"～"+b.end;
     p.rates=[...records,...p.rates.filter(r=>r.period!==period)];
     p.rateChecked=b.checked;
+    if(spec.archiveUrl)p.rateurl=spec.url;
     p.rateReview="公式サイト表示を確認済み（"+period+"）。直接取得ではなく確認データの反映です。";
     p.missingReason="対象条件がない場合は、公式の最新設計書をご確認ください。";
     count++;
   }
   return {page:count?page.slice(0,begin+mark.length)+encoded(JSON.stringify(products))+page.slice(end+1):page,count};
 }
-async function fetchSupplement(page){
+async function fetchReviewed(path,ids){
   const abort=new AbortController(),kill=setTimeout(()=>abort.abort(),6000);
   try{
-    const url=new URL("./rates/manulife-reviewed.json",location.href).href;
+    const url=new URL(path,location.href).href;
     const response=await fetch(url,{cache:"no-store",credentials:"omit",signal:abort.signal});
     if(!response.ok||response.url!==url)throw Error("supplement unavailable");
     const raw=await response.text();
     if(raw.length>16000)throw Error("supplement too large");
-    return applySupplement(page,parseSupplement(JSON.parse(raw)));
-  }catch(e){return {page,count:0};}finally{clearTimeout(kill);}
+    return parseSupplement(JSON.parse(raw)).filter(b=>ids.includes(b.id));
+  }catch(e){return [];}finally{clearTimeout(kill);}
 }
 
 async function integrateCore(page) {
@@ -211,7 +218,9 @@ async function integrateCore(page) {
 }
 async function integrate(page){
   const base=await integrateCore(page);
-  const supplement=await fetchSupplement(base.page);
+  const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"])] )).flat();
+  let supplement={page:base.page,count:0};
+  try{supplement=applySupplement(base.page,batches);}catch(e){/* Preserve verified core on malformed supplemental data. */}
   return {...base,page:supplement.page,supplementCount:supplement.count};
 }
 root.integrateV117OfficialRates=integrate;

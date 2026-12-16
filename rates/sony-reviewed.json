@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "products": {
+    "sony": {
+      "source_url": "https://www.sonylife.co.jp/rate/accumulation_interest_rate",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-16",
+      "method": "official_browser_review",
+      "source_period_label": "2026年12月16日～12月末日",
+      "rates": [
+        {
+          "currency": "USD",
+          "label": "保証期間10年",
+          "term": "10年",
+          "lo": 15,
+          "hi": 74,
+          "value": 4.43,
+          "source_value_text": "4.43%"
+        },
+        {
+          "currency": "USD",
+          "label": "保証期間10年",
+          "term": "10年",
+          "lo": 75,
+          "hi": 90,
+          "value": 4.37,
+          "source_value_text": "4.37%"
+        },
+        {
+          "currency": "USD",
+          "label": "保証期間20年",
+          "term": "20年",
+          "lo": 10,
+          "hi": 74,
+          "value": 4.69,
+          "source_value_text": "4.69%"
+        },
+        {
+          "currency": "USD",
+          "label": "保証期間20年",
+          "term": "20年",
+          "lo": 75,
+          "hi": 80,
+          "value": 4.61,
+          "source_value_text": "4.61%"
+        },
+        {
+          "currency": "USD",
+          "label": "保証期間30年",
+          "term": "30年",
+          "lo": 5,
+          "hi": 70,
+          "value": 4.72,
+          "source_value_text": "4.72%"
+        },
+        {
+          "currency": "JPY",
+          "label": "保証期間10年",
+          "term": "10年",
+          "lo": 10,
+          "hi": 74,
+          "value": 1.44,
+          "source_value_text": "1.44%"
+        },
+        {
+          "currency": "JPY",
+          "label": "保証期間10年",
+          "term": "10年",
+          "lo": 75,
+          "hi": 90,
+          "value": 1.42,
+          "source_value_text": "1.42%"
+        },
+        {
+          "currency": "JPY",
+          "label": "保証期間20年",
+          "term": "20年",
+          "lo": 5,
+          "hi": 74,
+          "value": 2.39,
+          "source_value_text": "2.39%"
+        },
+        {
+          "currency": "JPY",
+          "label": "保証期間20年",
+          "term": "20年",
+          "lo": 75,
+          "hi": 80,
+          "value": 2.38,
+          "source_value_text": "2.38%"
+        },
+        {
+          "currency": "JPY",
+          "label": "保証期間30年",
+          "term": "30年",
+          "lo": 0,
+          "hi": 70,
+          "value": 2.91,
+          "source_value_text": "2.91%"
+        }
+      ]
+    }
+  }
+}
