@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: '7 2 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_public.py'
+      - 'scripts/audit_rate_bridge.cjs'
+      - '.github/workflows/audit-public.yml'
 permissions:
   contents: read
   issues: write
@@ -14,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check effective periods in deployed source
+      - name: Check current rate bridge and archived source integrity
         run: python scripts/audit_public.py
       - name: Upload current release audit
         if: always()
@@ -28,4 +34,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create --title "保険比較アプリの利率期間に要確認（$(date -u +%Y-%m-%d)）" --body "公開ファイルの適用期間・版数監査が失敗しました。GitHub Actionsのこの実行ログを確認してください。URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
+          gh issue create --title "保険比較アプリの利率期間に要確認（$(date -u +%Y-%m-%d)）" --body "現行利率の適用期間・モデル監査が失敗しました。GitHub Actionsのこの実行ログを確認してください。URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
