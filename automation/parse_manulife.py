@@ -125,8 +125,47 @@ def parse(pid, data, day):
         raise ValueError("Incomplete enjoy rates")
     return records
 
+
+def app_records(pid, records, digest, stamp, snapshot):
+    """Map ONLY the already supported application conditions to official cells."""
+    selected=[]
+    age_bounds=dict(zip(AGE_SHORT,[(30,34),(35,39),(40,44),(45,49),(50,90)]))
+    for r in records:
+        if pid=="enjoy":
+            term=r["term_years"]
+            lo,hi=15,{10:80,15:87}[term]
+            label=f"定額部分／{term}年"
+            term=f"{term}年"
+        else:
+            if r["plan"]!=COURSES[0]:
+                continue
+            lo,hi=age_bounds[r["age_band"]]
+            label="告知あり／基本コース"
+            term="契約年齢・通貨別"
+        selected.append({"product_id":pid,"currency":r["currency"],"label":label,
+            "term":term,"lo":lo,"hi":hi,"value":r["rate_percent"],"payout":None,
+            "period":r["effective_from"]+"～"+r["effective_through"],
+            "source_url":r["source_url"],"source_sha256":digest,
+            "source_locator":r["source_locator"],"source_value_text":r["source_value_text"],
+            "extraction_method":"official_html_table","source_observed_at":stamp})
+    from stage_rates import dimension
+    archived=[r for r in snapshot["rates"] if r["product_id"]==pid]
+    if len(selected)!={"enjoy":4,"connect":15}[pid] or len(archived)!=len(selected):
+        raise ValueError("Application inventory changed")
+    if {dimension(r) for r in archived}!={dimension(r) for r in selected}:
+        raise ValueError("Application mapping differs from archived dimensions")
+    return selected
+
 def live():
+    import hashlib
+    import json
+    import pathlib
+    from extract_single_rates import extract, load_embedded_single
+    from stage_rates import stage
     from playwright.sync_api import sync_playwright
+    root=pathlib.Path(__file__).resolve().parents[1]
+    snapshot=extract(load_embedded_single(root))
+    sources=json.loads((root/"automation/sources.json").read_text(encoding="utf-8"))
     day=dt.datetime.now(JST).date()
     failed=False
     with sync_playwright() as p:
@@ -142,7 +181,13 @@ def live():
                     arg=1 if pid=="enjoy" else 8, timeout=50000)
                 data=page.evaluate(DOM)
                 records=parse(pid,data,day)
-                print(f"{pid}: current official table parsed; {len(records)} numeric conditions; NOT PUBLISHED")
+                # Hash rendered official HTML without persisting or exposing it.
+                digest=hashlib.sha256(page.content().encode("utf-8")).hexdigest()
+                stamp=dt.datetime.now(JST).isoformat(timespec="seconds")
+                mapped=app_records(pid,records,digest,stamp,snapshot)
+                validated=stage(snapshot,sources,{"sources":[{"id":pid,"status":"reachable",
+                    "sha256":digest,"checked_at_jst":stamp}]},{"records":mapped},day)
+                print(f"{pid}: {len(records)} official numeric cells; {len(validated['records'])} app conditions validated; NOT PUBLISHED")
             except Exception as exc:
                 failed=True
                 print(f"{pid}: candidate blocked ({type(exc).__name__}); NOT PUBLISHED",file=sys.stderr)
@@ -150,6 +195,8 @@ def live():
                 if 'page' in locals(): page.close()
         browser.close()
     return int(failed)
+
+APP_FIXTURE = {"enjoy":[["USD","定額部分／10年","10年",15,80],["AUD","定額部分／10年","10年",15,80],["USD","定額部分／15年","15年",15,87],["AUD","定額部分／15年","15年",15,87]],"connect":[["JPY","告知あり／基本コース","契約年齢・通貨別",30,34],["USD","告知あり／基本コース","契約年齢・通貨別",30,34],["AUD","告知あり／基本コース","契約年齢・通貨別",30,34],["JPY","告知あり／基本コース","契約年齢・通貨別",35,39],["USD","告知あり／基本コース","契約年齢・通貨別",35,39],["AUD","告知あり／基本コース","契約年齢・通貨別",35,39],["JPY","告知あり／基本コース","契約年齢・通貨別",40,44],["USD","告知あり／基本コース","契約年齢・通貨別",40,44],["AUD","告知あり／基本コース","契約年齢・通貨別",40,44],["JPY","告知あり／基本コース","契約年齢・通貨別",45,49],["USD","告知あり／基本コース","契約年齢・通貨別",45,49],["AUD","告知あり／基本コース","契約年齢・通貨別",45,49],["JPY","告知あり／基本コース","契約年齢・通貨別",50,90],["USD","告知あり／基本コース","契約年齢・通貨別",50,90],["AUD","告知あり／基本コース","契約年齢・通貨別",50,90]]}
 
 class ParserTests(unittest.TestCase):
     day=dt.date(2026,12,16)
@@ -193,6 +240,21 @@ class ParserTests(unittest.TestCase):
         d=self.connect()
         d["tables"][3]["rows"][-1][-1]="-"
         self.assertEqual(len(parse("connect",d,self.day)),317)
+
+
+    def test_application_mapping(self):
+        snapshot={"rates":[]}
+        for pid,d in [("enjoy",self.enjoy()),("connect",self.connect())]:
+            for row in APP_FIXTURE[pid]:
+                c, label, term, lo, hi = row
+                snapshot["rates"].append({"product_id":pid,"currency":c,"label":label,
+                    "term":term,"age_min":lo,"age_max":hi,"payout":None})
+            mapped=app_records(pid,parse(pid,d,self.day),"a"*64,"2026-12-16T10:00:00+09:00",snapshot)
+            self.assertEqual(len(mapped),4 if pid=="enjoy" else 15)
+            self.assertTrue(all("受取" not in r["label"] for r in mapped))
+        snapshot["rates"][-1]["age_max"]=91
+        with self.assertRaises(ValueError):
+            app_records("connect",parse("connect",self.connect(),self.day),"a"*64,"2026-12-16T10:00:00+09:00",snapshot)
 
 if __name__=="__main__":
     if "--test" in sys.argv:
