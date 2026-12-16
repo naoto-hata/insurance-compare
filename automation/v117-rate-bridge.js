@@ -113,7 +113,89 @@ function applyRows(page,approved) {
   const newModel=encoded(JSON.stringify(products));
   return page.slice(0,begin+mark.length)+newModel+page.slice(end+1);
 }
-async function integrate(page) {
+
+const SUPPLEMENT={
+  enjoy:{name:"未来を楽しむ終身保険",url:"https://www.manulife.co.jp/ja/individual/rates/tanoshimusyushin/int.html",
+    dims:[["USD","定額部分／10年","10年",15,80],["AUD","定額部分／10年","10年",15,80],["USD","定額部分／15年","15年",15,87],["AUD","定額部分／15年","15年",15,87]]},
+  connect:{name:"未来につなげる終身保険v2",url:"https://www.manulife.co.jp/ja/individual/rates/miraisyushinv2-1/ln-baseint.html",
+    dims:[[30,34],[35,39],[40,44],[45,49],[50,90]].flatMap(([lo,hi])=>["JPY","USD","AUD"].map(c=>[c,"告知あり／基本コース","契約年齢・通貨別",lo,hi]))}
+};
+function halfMonth(day){
+  if(!PERIOD_RE.test(day))throw Error("invalid day");
+  const [y,m,d]=day.split("-").map(Number);
+  const last=new Date(Date.UTC(y,m,0)).getUTCDate();
+  if(m<1||m>12||d<1||d>last)throw Error("invalid day");
+  const prefix=day.slice(0,8);
+  return [prefix+(d<=15?"01":"16"),prefix+(d<=15?"15":String(last))];
+}
+function parseSupplement(doc,today){
+  const day=today||nowJst(),[start,end]=halfMonth(day);
+  if(!doc||doc.schema_version!==1||!doc.products||typeof doc.products!=="object"||Array.isArray(doc.products))throw Error("invalid supplement schema");
+  const batches=[];
+  for(const [id,spec] of Object.entries(SUPPLEMENT)){
+    try{
+      const p=doc.products[id];
+      if(!p||p.source_url!==spec.url||p.effective_from!==start||p.effective_through!==end||
+          typeof p.checked_on!=="string"||!PERIOD_RE.test(p.checked_on)||p.checked_on<start||p.checked_on>day||
+          p.method!=="official_browser_review"||!Array.isArray(p.rates)||p.rates.length!==spec.dims.length)throw Error("incomplete or expired supplement");
+      const known=new Set(spec.dims.map(d=>key(id,...d))),seen=new Set(),rows=[];
+      for(const r of p.rates){
+        if(!r||typeof r.value!=="number"||!Number.isFinite(r.value)||r.value<0||r.value>20||
+           typeof r.source_value_text!=="string"||!VALUE_RE.test(r.source_value_text)||
+           Number(r.source_value_text.slice(0,-1))!==r.value)throw Error("invalid supplement value");
+        const k=key(id,r.currency,r.label,r.term,r.lo,r.hi);
+        if(!known.has(k)||seen.has(k))throw Error("invalid supplement dimension");
+        seen.add(k);
+        rows.push({currency:r.currency,label:r.label,term:r.term,lo:r.lo,hi:r.hi,value:r.value,
+          period:start+"～"+end,payout:null});
+      }
+      if(seen.size!==known.size)throw Error("incomplete supplement dimensions");
+      batches.push({id,start,end,checked:p.checked_on,rows});
+    }catch(e){/* A missing or rejected product cannot prevent the other from displaying. */}
+  }
+  return batches;
+}
+function applySupplement(page,batches){
+  if(!batches.length)return {page,count:0};
+  const frameStart=page.indexOf('<iframe id="single"'),frameEnd=page.indexOf("</iframe>",frameStart);
+  const mark="const PRODUCTS=",begin=page.indexOf(mark,frameStart),end=page.indexOf("];",begin+mark.length);
+  if(frameStart<0||frameEnd<0||begin<frameStart||end<begin||end>frameEnd)throw Error("single-premium model changed");
+  const products=JSON.parse(decoded(page.slice(begin+mark.length,end+1)));
+  if(!Array.isArray(products)||products.length!==13)throw Error("catalog changed");
+  let count=0;
+  for(const b of batches){
+    const spec=SUPPLEMENT[b.id],p=products.find(x=>x.id===b.id);
+    if(!spec||!p||p.name!==spec.name||p.company!=="マニュライフ生命"||p.rateurl!==spec.url||
+       !Array.isArray(p.rates))continue;
+    const records=[];
+    for(const r of b.rows){
+      const matches=p.rates.filter(x=>x.currency===r.currency&&x.label===r.label&&x.term===r.term&&x.lo===r.lo&&x.hi===r.hi);
+      if(!matches.length||matches[0].payout!=null)break;
+      records.push({...matches[0],...r,extra:"公式サイト表示を確認した利率。募集・申込時は最新設計書をご確認ください。"});
+    }
+    if(records.length!==spec.dims.length)continue;
+    const period=b.start+"～"+b.end;
+    p.rates=[...records,...p.rates.filter(r=>r.period!==period)];
+    p.rateChecked=b.checked;
+    p.rateReview="公式サイト表示を確認済み（"+period+"）。直接取得ではなく確認データの反映です。";
+    p.missingReason="対象条件がない場合は、公式の最新設計書をご確認ください。";
+    count++;
+  }
+  return {page:count?page.slice(0,begin+mark.length)+encoded(JSON.stringify(products))+page.slice(end+1):page,count};
+}
+async function fetchSupplement(page){
+  const abort=new AbortController(),kill=setTimeout(()=>abort.abort(),6000);
+  try{
+    const url=new URL("./rates/manulife-reviewed.json",location.href).href;
+    const response=await fetch(url,{cache:"no-store",credentials:"omit",signal:abort.signal});
+    if(!response.ok||response.url!==url)throw Error("supplement unavailable");
+    const raw=await response.text();
+    if(raw.length>16000)throw Error("supplement too large");
+    return applySupplement(page,parseSupplement(JSON.parse(raw)));
+  }catch(e){return {page,count:0};}finally{clearTimeout(kill);}
+}
+
+async function integrateCore(page) {
   const abort=new AbortController(),kill=setTimeout(()=>abort.abort(),12000);
   try{
     const response=await fetch("./rates-current.html",{cache:"no-store",credentials:"omit",signal:abort.signal});
@@ -127,6 +209,11 @@ async function integrate(page) {
     return {page,applied:false,period:null};
   }finally{clearTimeout(kill);}
 }
+async function integrate(page){
+  const base=await integrateCore(page);
+  const supplement=await fetchSupplement(base.page);
+  return {...base,page:supplement.page,supplementCount:supplement.count};
+}
 root.integrateV117OfficialRates=integrate;
-root.__v117RateBridgeTest={parseRows,applyRows,decoded,encoded};
+root.__v117RateBridgeTest={parseRows,applyRows,decoded,encoded,parseSupplement,applySupplement};
 })(window);

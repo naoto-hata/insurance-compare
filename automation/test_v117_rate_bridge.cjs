@@ -89,3 +89,43 @@ assert.match(index,/await window\.integrateV117OfficialRates\(page\)/);
 assert.ok(index.indexOf("Checksum mismatch")<index.indexOf("integrateV117OfficialRates(page)"),
   "Source hash must be checked before rate integration");
 console.log("PASS: 54 verified current rates inserted only in single-premium PRODUCTS model; remaining 5 old rates retained as history, other 5 products and rest of legacy document untouched.");
+
+const supplementDoc=JSON.parse(fs.readFileSync(path.join(ROOT,"rates/manulife-reviewed.json"),"utf8"));
+// Validate each product against its own actual published period, then normalize dates
+// in a test-only copy to exercise combined/independent application.
+for(const [id,p] of Object.entries(supplementDoc.products)){
+  const single=api.parseSupplement({schema_version:1,products:{[id]:p}},p.checked_on);
+  assert.equal(single.length,1,"Invalid reviewed product "+id);
+}
+const reviewedDay="2026-12-16";
+for(const p of Object.values(supplementDoc.products)){
+  p.effective_from="2026-12-16";p.effective_through="2026-12-31";p.checked_on=reviewedDay;
+}
+const batches=api.parseSupplement(supplementDoc,reviewedDay);
+assert.equal(batches.length,2);
+assert.equal(batches.reduce((n,b)=>n+b.rows.length,0),19);
+const extra=api.applySupplement(modified,batches);
+assert.equal(extra.count,2);
+const extended=getProducts(extra.page);
+for(const b of batches){
+  const p=extended.find(p=>p.id===b.id);
+  const rates=p.rates.filter(r=>r.period===b.start+"～"+b.end);
+  assert.equal(rates.length,b.rows.length);
+  for(const r of rates)assert.ok(b.rows.some(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value));
+}
+for(const p of extended.filter(p=>!["enjoy","connect"].includes(p.id))){
+  assert.equal(JSON.stringify(p),JSON.stringify(after.find(x=>x.id===p.id)));
+}
+assert.equal(api.applySupplement(original,batches).count,2,"Supplement can update independently of core");
+const outdated=JSON.parse(JSON.stringify(supplementDoc));
+outdated.products.enjoy.effective_through="2026-01-15";
+assert.equal(api.parseSupplement(outdated,reviewedDay).length,1);
+const duplicate=JSON.parse(JSON.stringify(supplementDoc));
+duplicate.products.connect.rates[0]=duplicate.products.connect.rates[1];
+assert.equal(api.parseSupplement(duplicate,reviewedDay).length,1);
+const altered=JSON.parse(JSON.stringify(supplementDoc));
+altered.products.enjoy.rates[0].value=0.01;
+assert.equal(api.parseSupplement(altered,reviewedDay).length,1);
+const tomorrow=new Date(Date.parse(supplementDoc.products.enjoy.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+assert.equal(api.parseSupplement(supplementDoc,tomorrow).length,0);
+console.log("PASS: 19 browser-reviewed Manulife conditions; independent period, duplicate and numeric gates.");

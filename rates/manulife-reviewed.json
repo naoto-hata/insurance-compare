@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "products": {
+    "enjoy": {
+      "source_url": "https://www.manulife.co.jp/ja/individual/rates/tanoshimusyushin/int.html",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-16",
+      "method": "official_browser_review",
+      "rates": [
+        {
+          "currency": "USD",
+          "label": "定額部分／10年",
+          "term": "10年",
+          "lo": 15,
+          "hi": 80,
+          "value": 2.69,
+          "source_value_text": "2.69%"
+        },
+        {
+          "currency": "AUD",
+          "label": "定額部分／10年",
+          "term": "10年",
+          "lo": 15,
+          "hi": 80,
+          "value": 2.82,
+          "source_value_text": "2.82%"
+        },
+        {
+          "currency": "USD",
+          "label": "定額部分／15年",
+          "term": "15年",
+          "lo": 15,
+          "hi": 87,
+          "value": 2.7,
+          "source_value_text": "2.70%"
+        },
+        {
+          "currency": "AUD",
+          "label": "定額部分／15年",
+          "term": "15年",
+          "lo": 15,
+          "hi": 87,
+          "value": 2.83,
+          "source_value_text": "2.83%"
+        }
+      ]
+    },
+    "connect": {
+      "source_url": "https://www.manulife.co.jp/ja/individual/rates/miraisyushinv2-1/ln-baseint.html",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-16",
+      "method": "official_browser_review",
+      "rates": [
+        {
+          "currency": "JPY",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 30,
+          "hi": 34,
+          "value": 3.71,
+          "source_value_text": "3.71%"
+        },
+        {
+          "currency": "USD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 30,
+          "hi": 34,
+          "value": 5.59,
+          "source_value_text": "5.59%"
+        },
+        {
+          "currency": "AUD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 30,
+          "hi": 34,
+          "value": 5.06,
+          "source_value_text": "5.06%"
+        },
+        {
+          "currency": "JPY",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 35,
+          "hi": 39,
+          "value": 3.72,
+          "source_value_text": "3.72%"
+        },
+        {
+          "currency": "USD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 35,
+          "hi": 39,
+          "value": 5.64,
+          "source_value_text": "5.64%"
+        },
+        {
+          "currency": "AUD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 35,
+          "hi": 39,
+          "value": 5.11,
+          "source_value_text": "5.11%"
+        },
+        {
+          "currency": "JPY",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 40,
+          "hi": 44,
+          "value": 3.73,
+          "source_value_text": "3.73%"
+        },
+        {
+          "currency": "USD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 40,
+          "hi": 44,
+          "value": 5.69,
+          "source_value_text": "5.69%"
+        },
+        {
+          "currency": "AUD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 40,
+          "hi": 44,
+          "value": 5.16,
+          "source_value_text": "5.16%"
+        },
+        {
+          "currency": "JPY",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 45,
+          "hi": 49,
+          "value": 3.74,
+          "source_value_text": "3.74%"
+        },
+        {
+          "currency": "USD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 45,
+          "hi": 49,
+          "value": 5.74,
+          "source_value_text": "5.74%"
+        },
+        {
+          "currency": "AUD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 45,
+          "hi": 49,
+          "value": 5.21,
+          "source_value_text": "5.21%"
+        },
+        {
+          "currency": "JPY",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 50,
+          "hi": 90,
+          "value": 3.75,
+          "source_value_text": "3.75%"
+        },
+        {
+          "currency": "USD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 50,
+          "hi": 90,
+          "value": 5.79,
+          "source_value_text": "5.79%"
+        },
+        {
+          "currency": "AUD",
+          "label": "告知あり／基本コース",
+          "term": "契約年齢・通貨別",
+          "lo": 50,
+          "hi": 90,
+          "value": 5.26,
+          "source_value_text": "5.26%"
+        }
+      ]
+    }
+  }
+}
