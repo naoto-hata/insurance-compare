@@ -156,3 +156,30 @@ assert.equal(api.parseSupplement(badSony,sonyDay).length,0);
 const sonyExpired=new Date(Date.parse(sonyDoc.products.sony.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
 assert.equal(api.parseSupplement(sonyDoc,sonyExpired).length,0);
 console.log("PASS: 10 independently browser-reviewed Sony conditions with rider caveat and expiry.");
+
+const fwdDoc=JSON.parse(fs.readFileSync(path.join(ROOT,"rates/fwd-reviewed.json"),"utf8"));
+const fwdDay=fwdDoc.products.fwd.checked_on;
+const fwdBatch=api.parseSupplement(fwdDoc,fwdDay);
+assert.equal(fwdBatch.length,1);
+assert.equal(fwdBatch[0].rows.length,3);
+const fwdExtra=api.applySupplement(sonyExtra.page,fwdBatch);
+assert.equal(fwdExtra.count,1);
+const finalProducts=getProducts(fwdExtra.page);
+const fwdProduct=finalProducts.find(p=>p.id==="fwd");
+assert.equal(fwdProduct.rateurl,"https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do");
+const fwdRates=fwdProduct.rates.filter(r=>r.period===fwdBatch[0].start+"～"+fwdBatch[0].end);
+assert.equal(fwdRates.length,3);
+for(const r of fwdRates){
+  const src=fwdBatch[0].rows.find(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value);
+  assert.ok(src);
+  assert.equal(r.extra,src.reviewExtra);
+  assert.match(r.extra,/一時払保険料全体の利回りではありません/);
+}
+for(const p of finalProducts.filter(p=>p.id!=="fwd"))assert.equal(JSON.stringify(p),JSON.stringify(combined.find(x=>x.id===p.id)));
+const badFwd=JSON.parse(JSON.stringify(fwdDoc));
+badFwd.products.fwd.rates[0].variable_percent=10;
+badFwd.products.fwd.rates[0].variable_source_text="10%";
+assert.equal(api.parseSupplement(badFwd,fwdDay).length,0);
+const fwdExpired=new Date(Date.parse(fwdDoc.products.fwd.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+assert.equal(api.parseSupplement(fwdDoc,fwdExpired).length,0);
+console.log("PASS: 3 FWD current rate and allocation rows with correct rate basis and expiry.");

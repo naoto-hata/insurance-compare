@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "products": {
+    "fwd": {
+      "source_url": "https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-16",
+      "method": "official_browser_review",
+      "rates": [
+        {
+          "currency": "JPY",
+          "label": "定率部分の積立利率",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 1.9,
+          "source_value_text": "1.90%",
+          "fixed_percent": 70.8,
+          "variable_percent": 29.2,
+          "fixed_source_text": "70.8%",
+          "variable_source_text": "29.2%"
+        },
+        {
+          "currency": "JPY",
+          "label": "定率部分の積立利率",
+          "term": "15年",
+          "lo": 0,
+          "hi": 75,
+          "value": 2.35,
+          "source_value_text": "2.35%",
+          "fixed_percent": 54.6,
+          "variable_percent": 45.4,
+          "fixed_source_text": "54.6%",
+          "variable_source_text": "45.4%"
+        },
+        {
+          "currency": "JPY",
+          "label": "定率部分の積立利率",
+          "term": "20年",
+          "lo": 0,
+          "hi": 70,
+          "value": 2.8,
+          "source_value_text": "2.80%",
+          "fixed_percent": 40.5,
+          "variable_percent": 59.5,
+          "fixed_source_text": "40.5%",
+          "variable_source_text": "59.5%"
+        }
+      ]
+    }
+  }
+}

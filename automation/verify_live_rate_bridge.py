@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only deployment check for v117 official-rate integration.
 
-Fetches only four small public files (index, rate bridge and reviewed rates). Never
+Fetches only five small public files (index, rate bridge and reviewed rates). Never
 downloads the 32 large mixed-content v117 fragments, insurer documents, PDFs,
 or customer-facing source material. Only prints status, never HTML/JS content.
 """
@@ -19,6 +19,7 @@ ALLOWED={
     "automation/v117-rate-bridge.js":18_000,
     "rates/manulife-reviewed.json":16_000,
     "rates/sony-reviewed.json":16_000,
+    "rates/fwd-reviewed.json":16_000,
 }
 
 def verify_one(file_name,limit,retries=3):

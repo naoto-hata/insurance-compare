@@ -7,6 +7,7 @@ on:
       - 'rates-current.html'
       - 'rates/manulife-reviewed.json'
       - 'rates/sony-reviewed.json'
+      - 'rates/fwd-reviewed.json'
       - 'automation/verify_v117_public.py'
       - 'automation/test_v117_expiry.cjs'
       - 'automation/v117-rate-bridge.js'

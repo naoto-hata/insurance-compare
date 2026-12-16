@@ -115,6 +115,8 @@ function applyRows(page,approved) {
 }
 
 const SUPPLEMENT={
+  fwd:{name:"FWD円建一時払変額年金（ラチェット）",company:"FWD生命",url:"https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do",archiveUrl:"https://customer.fwdlife.co.jp/seimei/rate/AccumulatedInterestRateDistributionRate.html",
+    dims:[[10,80],[15,75],[20,70]].map(([t,hi])=>["JPY","定率部分の積立利率",`${t}年`,0,hi])},
   sony:{name:"指定通貨建積立利率更改型一時払終身保険（無告知型）",company:"ソニー生命",url:"https://www.sonylife.co.jp/rate/accumulation_interest_rate",archiveUrl:"https://www.sonylife.co.jp/rate/accumulation_interest_rate/",
     dims:[["USD",10,15,74],["USD",10,75,90],["USD",20,10,74],["USD",20,75,80],["USD",30,5,70],["JPY",10,10,74],["JPY",10,75,90],["JPY",20,5,74],["JPY",20,75,80],["JPY",30,0,70]].map(([c,t,lo,hi])=>[c,`保証期間${t}年`,`${t}年`,lo,hi])},
   enjoy:{name:"未来を楽しむ終身保険",url:"https://www.manulife.co.jp/ja/individual/rates/tanoshimusyushin/int.html",
@@ -152,8 +154,18 @@ function parseSupplement(doc,today){
         const k=key(id,r.currency,r.label,r.term,r.lo,r.hi);
         if(!known.has(k)||seen.has(k))throw Error("invalid supplement dimension");
         seen.add(k);
-        rows.push({currency:r.currency,label:r.label,term:r.term,lo:r.lo,hi:r.hi,value:r.value,
-          period:start+"～"+end,payout:null});
+        const item={currency:r.currency,label:r.label,term:r.term,lo:r.lo,hi:r.hi,value:r.value,
+          period:start+"～"+end,payout:null};
+        if(id==="fwd"){
+          const fixed=r.fixed_percent,variable=r.variable_percent;
+          if(typeof fixed!=="number"||typeof variable!=="number"||!Number.isFinite(fixed)||!Number.isFinite(variable)||
+             fixed<0||fixed>100||variable<0||variable>100||Math.abs(fixed+variable-100)>0.00001||
+             typeof r.fixed_source_text!=="string"||!VALUE_RE.test(r.fixed_source_text)||Number(r.fixed_source_text.slice(0,-1))!==fixed||
+             typeof r.variable_source_text!=="string"||!VALUE_RE.test(r.variable_source_text)||Number(r.variable_source_text.slice(0,-1))!==variable)
+             throw Error("invalid FWD allocation");
+          item.reviewExtra="配分：定率部分"+fixed.toFixed(1)+"％／運用実績連動部分"+variable.toFixed(1)+"％。積立利率は定率部分にのみ適用し、一時払保険料全体の利回りではありません。";
+        }
+        rows.push(item);
       }
       if(seen.size!==known.size)throw Error("incomplete supplement dimensions");
       batches.push({id,start,end,checked:p.checked_on,rows});
@@ -177,7 +189,8 @@ function applySupplement(page,batches){
     for(const r of b.rows){
       const matches=p.rates.filter(x=>x.currency===r.currency&&x.label===r.label&&x.term===r.term&&x.lo===r.lo&&x.hi===r.hi);
       if(!matches.length||matches[0].payout!=null)break;
-      records.push({...matches[0],...r,extra:b.id==="sony"?"公式表示確認済み。初期円換算死亡保険金最低保証特約付加時は所定の率が控除されます。最新設計書を確認。":"公式サイト表示を確認した利率。募集・申込時は最新設計書をご確認ください。"});
+      const {reviewExtra,...rate}=r;
+      records.push({...matches[0],...rate,extra:reviewExtra|| (b.id==="sony"?"公式表示確認済み。初期円換算死亡保険金最低保証特約付加時は所定の率が控除されます。最新設計書を確認。":"公式サイト表示を確認した利率。募集・申込時は最新設計書をご確認ください。")});
     }
     if(records.length!==spec.dims.length)continue;
     const period=b.start+"～"+b.end;
@@ -218,7 +231,7 @@ async function integrateCore(page) {
 }
 async function integrate(page){
   const base=await integrateCore(page);
-  const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"])] )).flat();
+  const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"]),fetchReviewed("./rates/fwd-reviewed.json",["fwd"])] )).flat();
   let supplement={page:base.page,count:0};
   try{supplement=applySupplement(base.page,batches);}catch(e){/* Preserve verified core on malformed supplemental data. */}
   return {...base,page:supplement.page,supplementCount:supplement.count};
