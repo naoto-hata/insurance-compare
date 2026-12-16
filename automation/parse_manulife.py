@@ -175,6 +175,7 @@ def live():
                 page=browser.new_page(locale="ja-JP",timezone_id="Asia/Tokyo")
                 response=page.goto(url,wait_until="domcontentloaded",timeout=45000)
                 if not response or response.status!=200 or page.url!=url:
+                    print(f"{pid}: source navigation HTTP {response.status if response else 'unknown'}; expected URL match={page.url==url}",file=sys.stderr)
                     raise ValueError("Official page not accessible")
                 page.wait_for_function(
                     """n => document.querySelectorAll('.cmp-text__datatable-table table').length >= n""",
@@ -190,7 +191,9 @@ def live():
                 print(f"{pid}: {len(records)} official numeric cells; {len(validated['records'])} app conditions validated; NOT PUBLISHED")
             except Exception as exc:
                 failed=True
-                print(f"{pid}: candidate blocked ({type(exc).__name__}); NOT PUBLISHED",file=sys.stderr)
+                known={"Wrong product","Wrong table count","Source period missing, mixed or stale","Official page not accessible","Application inventory changed","Application mapping differs from archived dimensions","Duplicate table or changed row/column inventory","Missing course/currency","Wrong course","Currency context missing","Non-numeric source cell","Empty course/currency rates","Incomplete enjoy rates","Incomplete row","Rate out of range"}
+                reason=str(exc) if type(exc) is ValueError and str(exc) in known else type(exc).__name__
+                print(f"{pid}: candidate blocked ({reason}); NOT PUBLISHED",file=sys.stderr)
             finally:
                 if 'page' in locals(): page.close()
         browser.close()
