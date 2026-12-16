@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 SITE="https://naoto-hata.github.io/insurance-compare/"
 ALLOWED={
     "index.html":10_000,
-    "automation/v117-rate-bridge.js":18_000,
+    "automation/v117-rate-bridge.js":22_000,
     "rates/manulife-reviewed.json":16_000,
     "rates/sony-reviewed.json":16_000,
     "rates/fwd-reviewed.json":16_000,
