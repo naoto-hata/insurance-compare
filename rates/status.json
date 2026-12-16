@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-12-16T05:22:13.297933+09:00",
+  "checked_at": "2026-12-16T21:27:59.548614+09:00",
   "rate_data_updated": false,
   "rate_verification": "not_performed",
   "monitoring_results": [
@@ -25,13 +25,13 @@
     {
       "product_id": "present",
       "status": "取得可・数値未照合",
-      "content_sha256": "7fe827ec14d2cfb27764b96d22cbdc0b0028637705793b553d138aedf5eae40f",
+      "content_sha256": "0dbdf519c2f1fcbe85dea3ee0bf9eef2f60d83539c2b91f47ecae1ddd4e72a4b",
       "content_changed": true
     },
     {
       "product_id": "receive",
       "status": "取得可・数値未照合",
-      "content_sha256": "d9b542ba0ec15f1c985b2701fdf21372287be27a15da7c310a9e080698b243ba",
+      "content_sha256": "2349cb252c68ce142a4528a66754c23704be54551c826e9e5570d586354d0169",
       "content_changed": true
     },
     {
@@ -67,13 +67,13 @@
     {
       "product_id": "moon",
       "status": "取得可・数値未照合",
-      "content_sha256": "c9d6fb5a02ed51735a0ec4f7537361ef687784a1ee57e73055006de6a02e2163",
+      "content_sha256": "5257de1d8fab22f02bdef3322d8d3ee6d24a70d92ded0e0445f8d9aebe4b67de",
       "content_changed": true
     },
     {
       "product_id": "gib",
       "status": "取得可・数値未照合",
-      "content_sha256": "5b78a197f2031660422b384a6a1813339fbf9137a8dc40564dd194661e502bfb",
+      "content_sha256": "3b58da48ea0a70d678942ede8cc8a6c8d8bde7d84dcf7caf29d1b21fd52eab51",
       "content_changed": true
     },
     {
