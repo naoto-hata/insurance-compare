@@ -2,7 +2,7 @@ import pathlib
 import sys
 import unittest
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
-from monitor_remaining_sources import analyze_sources, SOURCES, classify_response, MAX_BYTES
+from monitor_remaining_sources import analyze_sources, SOURCES, classify_response, public_monitor_status, MAX_BYTES
 import json
 
 class RemainingSourcesTests(unittest.TestCase):
@@ -41,6 +41,15 @@ class RemainingSourcesTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertEqual(classify_response(200,body,"text/html"),
                                  "SECURITY_CHALLENGE_ACCESS_REVIEW_REQUIRED")
+    def test_public_monitor_does_not_treat_challenge_as_available(self):
+        self.assertEqual(public_monitor_status(200, b'<iframe src="/_Incapsula_Resource"></iframe>', "text/html"), "アクセス制限・要確認")
+        self.assertEqual(public_monitor_status(200, b"", "text/html"), "空の応答")
+        self.assertEqual(public_monitor_status(200, b"%PDF-test", "application/pdf"), "PDF取得可・数値未照合")
+        self.assertEqual(public_monitor_status(200, b"<html>rate</html>", "text/html"), "短い応答・要確認")
+        self.assertEqual(public_monitor_status(200, b"<html>"+b"a"*200, "text/html"), "取得可・数値未照合")
+    def test_axa_monitor_current_product_page(self):
+        row = next(p for p in analyze_sources(self.catalog) if p["id"] == "upside")
+        self.assertEqual(row["url"], "https://www.axa.co.jp/product/saving/spw/")
     def test_duplicate_product_rejected(self):
         catalog=json.loads(json.dumps(self.catalog))
         catalog["sources"][0]["id"]=catalog["sources"][1]["id"]

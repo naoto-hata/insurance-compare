@@ -18,7 +18,7 @@ SUPPORTED={"present","receive","moon"}
 MAX_BYTES=128_000
 TIMEOUT=10
 ALLOWED_HOSTS={
-    "www.metlife.co.jp","www2.axa.co.jp","www.manulife.co.jp",
+    "www.metlife.co.jp","www.axa.co.jp","www2.axa.co.jp","www.manulife.co.jp",
     "www.medicarelife.com","customer.fwdlife.co.jp",
     "customer2.fwdlife.co.jp","www.gib-life.co.jp",
     "www.sonylife.co.jp",
@@ -59,6 +59,21 @@ def classify_response(status, body, content_type):
     if len(body) > MAX_BYTES:
         return "LARGE_PAGE_ACCESSIBLE_NOT_PARSED"
     return "REACHABLE_RATE_VALUES_UNVERIFIED"
+
+def public_monitor_status(status, body, content_type):
+    """Map source reachability to the public report, never to verified rates."""
+    category = classify_response(status, body, content_type)
+    if category == "SECURITY_CHALLENGE_ACCESS_REVIEW_REQUIRED":
+        return "アクセス制限・要確認"
+    if category == "OFFICIAL_PDF_ACCESSIBLE_NOT_PARSED":
+        return "PDF取得可・数値未照合"
+    if category == "HTTP_STATUS_REVIEW_REQUIRED":
+        return "取得失敗・要確認"
+    if category == "EMPTY_SOURCE_REVIEW_REQUIRED":
+        return "空の応答"
+    if len(body.decode("utf-8", errors="replace")) < 150:
+        return "短い応答・要確認"
+    return "取得可・数値未照合"
 
 def check():
     catalog=json.loads(SOURCES.read_text(encoding="utf-8"))

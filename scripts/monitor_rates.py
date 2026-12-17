@@ -4,11 +4,15 @@ import datetime as dt
 import hashlib
 import json
 import os
-import re
+import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+# Reuse the same HTTP-200 security-challenge classifier as the read-only check.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "automation"))
+from monitor_remaining_sources import public_monitor_status
 
 # The single source-of-truth catalog is shared with the proposed rate records.
 catalog = json.loads(Path("rates/catalog.json").read_text(encoding="utf-8"))
@@ -37,21 +41,19 @@ for name, url in SOURCES:
                 if attempt == 2:
                     raise
                 time.sleep(2 ** attempt)
-        decoded = body.decode("utf-8", errors="replace")
-        # This is a connectivity check, NOT a validation of the new rates.
-        result = "取得可・数値未照合" if status == 200 and body else "空の応答"
-        if "pdf" in kind.lower() or body[:4] == b"%PDF":
-            result = "PDF取得可・数値未照合"
-        if len(decoded) < 150 and not body.startswith(b"%PDF"):
-            result = "短い応答・要確認"
-        rows.append({"name": name, "url": url, "status": result, "http": status, "content_sha256": hashlib.sha256(body).hexdigest()})
+        # No rate validation is performed; a security challenge is not a source page.
+        result = public_monitor_status(status, body, kind)
+        fingerprint = None if result in ("アクセス制限・要確認", "取得失敗・要確認", "空の応答") else hashlib.sha256(body).hexdigest()
+        rows.append({"name": name, "url": url, "status": result, "http": status, "content_sha256": fingerprint})
     except Exception as exc:
         # Do not disclose URL query parameters, HTTP response bodies, access tokens,
         # proxy details, or other exception payloads in public Actions artifacts.
         safe_type = type(exc).__name__
         if safe_type not in ("HTTPError", "URLError", "TimeoutError", "SSLError", "ValueError", "OSError"):
             safe_type = "OtherAccessError"
-        rows.append({"name": name, "url": url, "status": "取得失敗・要確認", "error_category": safe_type, "http": exc.code if isinstance(exc, urllib.error.HTTPError) else None, "content_sha256": None})
+        http = exc.code if isinstance(exc, urllib.error.HTTPError) else None
+        result = "アクセス制限・要確認" if http in (401, 403, 429) else "取得失敗・要確認"
+        rows.append({"name": name, "url": url, "status": result, "error_category": safe_type, "http": http, "content_sha256": None})
 previous_status = {}
 try:
     previous = json.loads(Path("rates/status.json").read_text(encoding="utf-8"))

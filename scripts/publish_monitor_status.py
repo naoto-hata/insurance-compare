@@ -8,7 +8,7 @@ source = json.loads(Path("rate-monitor-report.json").read_text(encoding="utf-8")
 catalog = json.loads(Path("rates/catalog.json").read_text(encoding="utf-8"))
 ids = {p["name"]: p["id"] for p in catalog["products"]}
 allowed = {"取得可・数値未照合", "PDF取得可・数値未照合", "空の応答",
-           "短い応答・要確認", "取得失敗・要確認"}
+           "短い応答・要確認", "取得失敗・要確認", "アクセス制限・要確認"}
 results = []
 for item in source.get("results", []):
     if item.get("name") not in ids:

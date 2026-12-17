@@ -31,7 +31,9 @@ function simulate(instant){
     constructor(...args){super(...(args.length?args:[millis]));}
     static now(){return millis;}
   }
-  vm.runInNewContext(scripts[0][1],{Date:FixedDate,Intl,document},{timeout:1000});
+  // Cold Intl initialization on shared Actions runners can exceed 1 second.
+  // Keep a finite guard while preserving every boundary assertion.
+  vm.runInNewContext(scripts[0][1],{Date:FixedDate,Intl,document},{timeout:10000});
   return {table,notice};
 }
 let p=simulate(dt(atJstMidnight(begin[1])-60_000));
