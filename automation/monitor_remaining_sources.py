@@ -5,12 +5,14 @@ Never download/store agency paperwork, print source HTML, commit files, or
 assume an HTTP 200 means rates have been validated. This checker is only a
 triage aid for building product-specific parsers later.
 """
+import datetime as dt
 import json
 import pathlib
 import ssl
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
+from parse_fwd import URL as FWD_URL, extract as extract_fwd
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 SOURCES=ROOT/"automation/sources.json"
@@ -75,11 +77,27 @@ def public_monitor_status(status, body, content_type):
         return "短い応答・要確認"
     return "取得可・数値未照合"
 
+def candidate_status(source_id, url, status, body, content_type, day):
+    """Use the same ordinary response; never fetch again or publish numbers."""
+    base = classify_response(status, body, content_type)
+    if source_id != "fwd" or base != "REACHABLE_RATE_VALUES_UNVERIFIED":
+        return base
+    if url != FWD_URL:
+        return "FWD_SOURCE_URL_REVIEW_REQUIRED"
+    if "text/html" not in content_type.lower():
+        return "FWD_TABLE_REVIEW_REQUIRED"
+    try:
+        rows = extract_fwd(body, day)
+        return "FWD_CANDIDATE_3_ROWS_NOT_PUBLISHED" if len(rows) == 3 else "FWD_TABLE_REVIEW_REQUIRED"
+    except (ValueError, UnicodeError):
+        return "FWD_TABLE_REVIEW_REQUIRED"
+
 def check():
     catalog=json.loads(SOURCES.read_text(encoding="utf-8"))
     selection=analyze_sources(catalog)
     opener=urllib.request.build_opener(RestrictedRedirect())
     statuses={}
+    day=dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     for source in selection:
         code="ACCESS_NEEDS_REVIEW"
         try:
@@ -92,7 +110,7 @@ def check():
                 if p.scheme!="https" or p.hostname not in ALLOWED_HOSTS:
                     raise ValueError("Unapproved final host")
                 sample=response.read(MAX_BYTES+1)
-                code=classify_response(response.status,sample,response.headers.get("Content-Type",""))
+                code=candidate_status(source["id"],response.geturl(),response.status,sample,response.headers.get("Content-Type",""),day)
         except urllib.error.HTTPError as exc:
             code="HTTP_"+str(exc.code)+"_ACCESS_REVIEW_REQUIRED"
         except (OSError,urllib.error.URLError,ValueError,TimeoutError):
@@ -102,7 +120,7 @@ def check():
         statuses[code]=statuses.get(code,0)+1
         print("Remaining-product",source["id"],code)
     print("READ ONLY: ten source checks",json.dumps(statuses,sort_keys=True))
-    print("NO NUMERIC RATE VERIFICATION; no assets, contact data or downloaded pages retained.")
+    print("NO RATE PUBLICATION; candidate checks only; no assets, contact data or downloaded pages retained.")
 
 if __name__=="__main__":
     check()
