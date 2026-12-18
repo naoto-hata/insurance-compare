@@ -1,54 +1,54 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-12-17T16:20:12.180965+09:00",
+  "checked_at": "2026-12-18T15:39:31.640484+09:00",
   "rate_data_updated": false,
   "rate_verification": "not_performed",
   "monitoring_results": [
     {
       "product_id": "sunny",
-      "status": "取得失敗・要確認",
+      "status": "アクセス制限・要確認",
       "content_sha256": null,
       "content_changed": false
     },
     {
       "product_id": "bewithusd",
-      "status": "取得失敗・要確認",
+      "status": "アクセス制限・要確認",
       "content_sha256": null,
       "content_changed": false
     },
     {
       "product_id": "bewithjpy",
-      "status": "取得失敗・要確認",
+      "status": "アクセス制限・要確認",
       "content_sha256": null,
       "content_changed": false
     },
     {
       "product_id": "present",
       "status": "取得可・数値未照合",
-      "content_sha256": "c16208cf04bf8aa9bbce3856dbfdf38ab1edf87d2a7f8d84a514195ad9166363",
+      "content_sha256": "770da4dbe18b9f83ba67e6d81c11c3e2532651cf936dd6b0258399d2d9569aa1",
       "content_changed": true
     },
     {
       "product_id": "receive",
       "status": "取得可・数値未照合",
-      "content_sha256": "dfa3dd1931e39fb3a3111ffb42f94b06c411a0f67ebd80f67c35923ec319da73",
+      "content_sha256": "fc1632ee92c94ef2524588504a618363443a4740c49934ac2a1535a0f8c73048",
       "content_changed": true
     },
     {
       "product_id": "upside",
-      "status": "取得失敗・要確認",
+      "status": "アクセス制限・要確認",
       "content_sha256": null,
       "content_changed": false
     },
     {
       "product_id": "enjoy",
-      "status": "取得失敗・要確認",
+      "status": "アクセス制限・要確認",
       "content_sha256": null,
       "content_changed": false
     },
     {
       "product_id": "connect",
-      "status": "取得失敗・要確認",
+      "status": "アクセス制限・要確認",
       "content_sha256": null,
       "content_changed": false
     },
@@ -60,21 +60,21 @@
     },
     {
       "product_id": "fwd",
-      "status": "取得失敗・要確認",
+      "status": "アクセス制限・要確認",
       "content_sha256": null,
       "content_changed": false
     },
     {
       "product_id": "moon",
       "status": "取得可・数値未照合",
-      "content_sha256": "65cbed97611e73a04eb7dcbed137c767c6d1e5107fa8baa5121b839e27f9e4b7",
+      "content_sha256": "420b3fcabd0f329d091a6567928a0c17e7c5e148ec2843eb1c8d9f45486ae6af",
       "content_changed": true
     },
     {
       "product_id": "gib",
-      "status": "取得可・数値未照合",
-      "content_sha256": "6e9f026d8af1ff687139a7581ee3c27387862f9ffd1af702eea3b1ef1ca81883",
-      "content_changed": true
+      "status": "アクセス制限・要確認",
+      "content_sha256": null,
+      "content_changed": false
     },
     {
       "product_id": "sony",
