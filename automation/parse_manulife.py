@@ -35,10 +35,12 @@ DOM = """() => {
     if(t.tagName!=='TABLE' || !t.closest('.cmp-text__datatable-table')) continue;
     const root=t.closest('.cmp-text');
     if(!root) throw Error('Missing rate context');
-    tables.push({course,currency,context:root.textContent.trim(),
-      rows:Array.from(t.rows,r=>Array.from(r.cells,c=>c.textContent.trim()))});
+    const visible=t.getClientRects().length>0 && getComputedStyle(t).visibility==='visible';
+    tables.push({course,currency,visible,context:(visible?root.innerText:root.textContent).trim(),
+      rows:Array.from(t.rows,r=>Array.from(r.cells,c=>(visible?c.innerText:c.textContent).trim()))});
   }
-  return {title:document.querySelector('h1')?.textContent.trim(),tables};
+  const title=document.querySelector('h1');
+  return {title:title?.getClientRects().length?title.innerText.trim():'',tables};
 }"""
 
 def norm(s):
@@ -61,6 +63,15 @@ def parse(pid, data, day):
     found=set()
     for i,t in enumerate(tables):
         period_check(t["context"],day)
+        context = norm(t["context"])
+        expected_context = ("を契約日または積立利率更改日とするご契約の積立利率適用期間に適用される積立利率(定額部分)"
+                            if pid=="enjoy" else "を契約日とするご契約に適用される積立利率")
+        if expected_context not in context:
+            raise ValueError("Rate type or applicability context changed")
+        # The 19 application conditions must be visible on the initial public page.
+        # Other course tabs are candidate-only inventory, not app rate evidence.
+        if (pid=="enjoy" or norm(t["course"])==norm(COURSES[0])) and t.get("visible") is not True:
+            raise ValueError("Application table not visible")
         rows = [[norm(c) for c in row] for row in t["rows"]]
         if not rows:
             raise ValueError("Empty table")
@@ -191,7 +202,7 @@ def live():
                 print(f"{pid}: {len(records)} official numeric cells; {len(validated['records'])} app conditions validated; NOT PUBLISHED")
             except Exception as exc:
                 failed=True
-                known={"Wrong product","Wrong table count","Source period missing, mixed or stale","Official page not accessible","Application inventory changed","Application mapping differs from archived dimensions","Duplicate table or changed row/column inventory","Missing course/currency","Wrong course","Currency context missing","Non-numeric source cell","Empty course/currency rates","Incomplete enjoy rates","Incomplete row","Rate out of range"}
+                known={"Wrong product","Wrong table count","Source period missing, mixed or stale","Official page not accessible","Application inventory changed","Application mapping differs from archived dimensions","Duplicate table or changed row/column inventory","Missing course/currency","Wrong course","Currency context missing","Non-numeric source cell","Empty course/currency rates","Incomplete enjoy rates","Incomplete row","Rate out of range","Rate type or applicability context changed","Application table not visible"}
                 reason=str(exc) if type(exc) is ValueError and str(exc) in known else type(exc).__name__
                 print(f"{pid}: candidate blocked ({reason}); NOT PUBLISHED",file=sys.stderr)
             finally:
@@ -203,15 +214,15 @@ APP_FIXTURE = {"enjoy":[["USD","定額部分／10年","10年",15,80],["AUD","定
 
 class ParserTests(unittest.TestCase):
     day=dt.date(2026,12,16)
-    context="2026年12月16日 から 2026年12月31日 を契約日とする"
+    context="2026年12月16日 から 2026年12月31日 を契約日とするご契約に適用される積立利率"
     def enjoy(self):
-        return {"title":TITLES["enjoy"],"tables":[{"context":self.context,
+        return {"title":TITLES["enjoy"],"tables":[{"context":"2026年12月16日 から 2026年12月31日 を契約日または積立利率更改日とするご契約の積立利率適用期間に適用される積立利率（定額部分）","visible":True,
             "rows":[["積立利率適用期間","契約通貨 米ドル","契約通貨 豪ドル"],["10年","1.01%","1.02%"],["15年","1.03%","1.04%"]]}]}
     def connect(self):
         tables=[]
         for j,course in enumerate(COURSES):
             if j<2:
-                tables.append({"course":course,"currency":"","context":self.context,
+                tables.append({"course":course,"currency":"","context":self.context,"visible":True,
                     "rows":[["契約年齢"]+["契約通貨 "+c for c in CURRENCY]]+[[a,"1%","2%","3%"] for a in AGE_SHORT]})
             else:
                 for c in CURRENCY:
@@ -227,6 +238,14 @@ class ParserTests(unittest.TestCase):
         d=self.enjoy()
         d["tables"][0]["context"]="2026年12月1日 から 2026年12月15日"
         with self.assertRaises(ValueError): parse("enjoy",d,self.day)
+    def test_wrong_rate_type_blocked(self):
+        d=self.enjoy()
+        d["tables"][0]["context"]=d["tables"][0]["context"].replace("積立利率（定額部分）","市場価格調整用利率")
+        with self.assertRaisesRegex(ValueError,"Rate type"): parse("enjoy",d,self.day)
+    def test_hidden_application_table_blocked(self):
+        for pid,d in [("enjoy",self.enjoy()),("connect",self.connect())]:
+            d["tables"][0]["visible"]=False
+            with self.assertRaisesRegex(ValueError,"not visible"): parse(pid,d,self.day)
     def test_changed_currency_header(self):
         d=self.enjoy()
         d["tables"][0]["rows"][0][1]="契約通貨 円"
