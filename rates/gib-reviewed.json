@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "products": {
+    "gib": {
+      "source_url": "https://www.gib-life.co.jp/st/intro/products/kyotsu/rate/tatsuka_syushin_23/fxrate/",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-23",
+      "method": "official_browser_review",
+      "source_period_label": "2026年12月16日から2026年12月31日",
+      "source_channel": "一般代理店",
+      "source_section": "最新の積立利率（新規のご契約用）",
+      "rates": [
+        {
+          "currency": "USD",
+          "label": "積立利率／基本タイプ",
+          "term": "20年",
+          "lo": 0,
+          "hi": 79,
+          "value": 5.05,
+          "source_value_text": "5.05%",
+          "effective_yield_percent": 5.05,
+          "effective_yield_source_text": "5.05%",
+          "upper_limit_marker": ""
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／基本タイプ",
+          "term": "15年",
+          "lo": 80,
+          "hi": 90,
+          "value": 5.05,
+          "source_value_text": "5.05%",
+          "effective_yield_percent": 5.05,
+          "effective_yield_source_text": "5.05%",
+          "upper_limit_marker": ""
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金定期引出タイプ",
+          "term": "20年",
+          "lo": 0,
+          "hi": 79,
+          "value": 4.95,
+          "source_value_text": "4.95%",
+          "effective_yield_percent": 3.5,
+          "effective_yield_source_text": "3.50%",
+          "upper_limit_marker": ""
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金定期引出タイプ",
+          "term": "15年",
+          "lo": 80,
+          "hi": 90,
+          "value": 4.95,
+          "source_value_text": "4.95%",
+          "effective_yield_percent": 3.77,
+          "effective_yield_source_text": "3.77%",
+          "upper_limit_marker": ""
+        },
+        {
+          "currency": "AUD",
+          "label": "積立利率／基本タイプ",
+          "term": "10年",
+          "lo": 0,
+          "hi": 90,
+          "value": 4.05,
+          "source_value_text": "4.05%",
+          "effective_yield_percent": 4.05,
+          "effective_yield_source_text": "4.05%",
+          "upper_limit_marker": ""
+        },
+        {
+          "currency": "AUD",
+          "label": "積立利率／積立金定期引出タイプ",
+          "term": "10年",
+          "lo": 0,
+          "hi": 90,
+          "value": 3.95,
+          "source_value_text": "3.95%",
+          "effective_yield_percent": 3.38,
+          "effective_yield_source_text": "3.38%",
+          "upper_limit_marker": ""
+        }
+      ]
+    }
+  }
+}

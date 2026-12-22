@@ -184,12 +184,50 @@ const fwdExpired=new Date(Date.parse(fwdDoc.products.fwd.effective_through+"T00:
 assert.equal(api.parseSupplement(fwdDoc,fwdExpired).length,0);
 console.log("PASS: 3 FWD current rate and allocation rows with correct rate basis and expiry.");
 
-const statusPage=api.applyPendingStatus(fwdExtra.page,["present","receive","moon","enjoy","connect","sony","fwd"],"2026-12-16");
+const gibDoc=JSON.parse(fs.readFileSync(path.join(ROOT,"rates/gib-reviewed.json"),"utf8"));
+const gibDay=gibDoc.products.gib.checked_on;
+const gibBatch=api.parseSupplement(gibDoc,gibDay);
+assert.equal(gibBatch.length,1);
+assert.equal(gibBatch[0].rows.length,6);
+const gibExtra=api.applySupplement(fwdExtra.page,gibBatch);
+assert.equal(gibExtra.count,1);
+const gibProducts=getProducts(gibExtra.page);
+const gibProduct=gibProducts.find(p=>p.id==="gib");
+assert.equal(gibProduct.rateurl,gibDoc.products.gib.source_url);
+const gibRates=gibProduct.rates.filter(r=>r.period===gibBatch[0].start+"～"+gibBatch[0].end);
+assert.equal(gibRates.length,6);
+for(const r of gibRates){
+  const source=gibBatch[0].rows.find(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value);
+  assert.ok(source);
+  assert.equal(r.extra,source.reviewExtra);
+  assert.match(r.extra,/一般代理店・新規契約用/);
+  assert.match(r.extra,/実質的な利回り（参考値）/);
+}
+for(const p of gibProducts.filter(p=>p.id!=="gib"))assert.equal(JSON.stringify(p),JSON.stringify(finalProducts.find(x=>x.id===p.id)));
+for(const mutate of [
+ p=>p.source_channel="銀行窓口",
+ p=>p.source_section="最新の基準利率",
+ p=>p.source_period_label="2026年12月1日から2026年12月15日",
+ p=>p.rates.pop(),
+ p=>p.rates[0]=p.rates[1],
+ p=>p.rates[0].effective_yield_percent=0,
+ p=>{p.rates[2].effective_yield_percent=p.rates[2].value;p.rates[2].effective_yield_source_text=p.rates[2].source_value_text;},
+ p=>p.rates[4].upper_limit_marker="*",
+ p=>p.rates[0].hi=90
+]){
+  const bad=JSON.parse(JSON.stringify(gibDoc));mutate(bad.products.gib);
+  assert.equal(api.parseSupplement(bad,gibDay).length,0);
+}
+const gibExpired=new Date(Date.parse(gibDoc.products.gib.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+assert.equal(api.parseSupplement(gibDoc,gibExpired).length,0);
+console.log("PASS: 6 Gibraltar general-agency new-contract conditions, separate effective yield, cap and expiry.");
+
+const statusPage=api.applyPendingStatus(gibExtra.page,["present","receive","moon","enjoy","connect","sony","fwd","gib"],"2026-12-16");
 const statuses=getProducts(statusPage);
 for(const p of statuses){
-  const b=finalProducts.find(x=>x.id===p.id);
+  const b=gibProducts.find(x=>x.id===p.id);
   assert.deepEqual(p.rates,b.rates,"Status refresh changed numeric records "+p.id);
-  if(["sunny","bewithusd","bewithjpy","upside","medicare","gib"].includes(p.id)){
+  if(["sunny","bewithusd","bewithjpy","upside","medicare"].includes(p.id)){
     assert.match(p.missingReason,p.id==="medicare"?/2026\/12\/01～2026\/12\/31/:/2026\/12\/16～2026\/12\/31/);
     assert.match(p.missingReason,/公式利率確認待ち/);
     assert.match(p.rateChecked,/未確認/);
@@ -212,14 +250,14 @@ assert.equal(overview.catalog.length,13);
 assert.equal(JSON.stringify(overview.period("2028-02-16","medicare")),JSON.stringify(["2028-02-01","2028-02-29"]));
 assert.equal(JSON.stringify(overview.period("2026-12-16","gib")),JSON.stringify(["2026-12-16","2026-12-31"]));
 const snapshotCore={rows,start:"2026-12-16",end:"2026-12-31"};
-const snapshotBatches=[...batches,...sonyBatch,...fwdBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
+const snapshotBatches=[...batches,...sonyBatch,...fwdBatch,...gibBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
 const overviewRows=overview.collect(snapshotCore,snapshotBatches,"2026-12-16");
-assert.equal(overviewRows.length,86);
-assert.equal(new Set(overviewRows.map(r=>r.id)).size,7);
+assert.equal(overviewRows.length,92);
+assert.equal(new Set(overviewRows.map(r=>r.id)).size,8);
 assert.equal(overview.collect(snapshotCore,snapshotBatches,"2027-01-01").length,0);
-assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,32);
+assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,38);
 const overviewHtml=fs.readFileSync(path.join(ROOT,"rates-overview.html"),"utf8");
 assert.match(overviewHtml,/rates-current\.html/);
 assert.match(overviewHtml,/automation\/v117-rate-bridge\.js/);
 assert.match(overviewHtml,/automation\/rates-overview\.js/);
-console.log("PASS: all-product overview displays 86 verified rows, expires current data, and supports independent reviewed-source fallback.");
+console.log("PASS: all-product overview displays 92 verified rows, expires current data, and supports independent reviewed-source fallback.");

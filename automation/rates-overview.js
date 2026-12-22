@@ -53,7 +53,7 @@ async function run(){
  let core=null,batches=[];
  if(api){
   const jobs=[fetchText("./rates-current.html",40000).then(s=>{core=api.parseRows(s,DOMParser,day);}).catch(()=>{}),
-   ...[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]]].map(([name,ids])=>fetchText("./rates/"+name+"-reviewed.json",16000).then(s=>{batches.push(...api.parseSupplement(JSON.parse(s),day).filter(b=>ids.includes(b.id)));}).catch(()=>{}))];
+   ...[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]],["gib",["gib"]]].map(([name,ids])=>fetchText("./rates/"+name+"-reviewed.json",16000).then(s=>{batches.push(...api.parseSupplement(JSON.parse(s),day).filter(b=>ids.includes(b.id)));}).catch(()=>{}))];
   await Promise.all(jobs);
  }
  const rows=collect(core,batches,day),seen=new Set(rows.map(r=>r.id));

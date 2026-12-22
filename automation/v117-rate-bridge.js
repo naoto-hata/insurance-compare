@@ -115,6 +115,8 @@ function applyRows(page,approved) {
 }
 
 const SUPPLEMENT={
+  gib:{name:"積立利率更改型一時払終身保険（23）",company:"ジブラルタ生命",url:"https://www.gib-life.co.jp/st/intro/products/kyotsu/rate/tatsuka_syushin_23/fxrate/",
+    dims:["基本タイプ","積立金定期引出タイプ"].flatMap(label=>[["USD",20,0,79],["USD",15,80,90],["AUD",10,0,90]].map(([c,t,lo,hi])=>[c,"積立利率／"+label,`${t}年`,lo,hi]))},
   fwd:{name:"FWD円建一時払変額年金（ラチェット）",company:"FWD生命",url:"https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do",archiveUrl:"https://customer.fwdlife.co.jp/seimei/rate/AccumulatedInterestRateDistributionRate.html",
     dims:[[10,80],[15,75],[20,70]].map(([t,hi])=>["JPY","定率部分の積立利率",`${t}年`,0,hi])},
   sony:{name:"指定通貨建積立利率更改型一時払終身保険（無告知型）",company:"ソニー生命",url:"https://www.sonylife.co.jp/rate/accumulation_interest_rate",archiveUrl:"https://www.sonylife.co.jp/rate/accumulation_interest_rate/",
@@ -146,6 +148,11 @@ function parseSupplement(doc,today){
         const [y,m,d]=start.split("-").map(Number);
         if(p.source_period_label!==`${y}年${m}月${d}日～${m}月${d===1?"15日":"末日"}`)throw Error("Sony source selection differs from effective period");
       }
+      if(id==="gib"){
+        const dateText=s=>{const [y,m,d]=s.split("-").map(Number);return `${y}年${m}月${d}日`;};
+        if(p.source_period_label!==dateText(start)+"から"+dateText(end)||p.source_channel!=="一般代理店"||
+           p.source_section!=="最新の積立利率（新規のご契約用）")throw Error("Gibraltar channel, period or rate scope mismatch");
+      }
       const known=new Set(spec.dims.map(d=>key(id,...d))),seen=new Set(),rows=[];
       for(const r of p.rates){
         if(!r||typeof r.value!=="number"||!Number.isFinite(r.value)||r.value<0||r.value>20||
@@ -164,6 +171,18 @@ function parseSupplement(doc,today){
              typeof r.variable_source_text!=="string"||!VALUE_RE.test(r.variable_source_text)||Number(r.variable_source_text.slice(0,-1))!==variable)
              throw Error("invalid FWD allocation");
           item.reviewExtra="配分：定率部分"+fixed.toFixed(1)+"％／運用実績連動部分"+variable.toFixed(1)+"％。積立利率は定率部分にのみ適用し、一時払保険料全体の利回りではありません。";
+        }
+        if(id==="gib"){
+          const y=r.effective_yield_percent,withdraw=r.label==="積立利率／積立金定期引出タイプ";
+          if(typeof y!=="number"||!Number.isFinite(y)||y<0||y>20||
+             typeof r.effective_yield_source_text!=="string"||!VALUE_RE.test(r.effective_yield_source_text)||
+             Number(r.effective_yield_source_text.slice(0,-1))!==y||
+             (withdraw?y>=r.value:y!==r.value)||
+             (r.upper_limit_marker!==""&&r.upper_limit_marker!=="*")||
+             (r.currency!=="USD"&&r.upper_limit_marker!==""))throw Error("invalid Gibraltar yield or cap marker");
+          item.reviewExtra="一般代理店・新規契約用。実質的な利回り（参考値）："+y.toFixed(2)+"％。"+
+            (withdraw?"定期引出タイプの実質的な利回りは積立利率より低くなります。":"基本タイプは積立利率と同じです。")+
+            (r.upper_limit_marker==="*"?"上限利率適用。":"")+"更改時91歳以上の1年利率は新規契約表の対象外です。最新設計書を確認。";
         }
         rows.push(item);
       }
@@ -189,7 +208,8 @@ function applySupplement(page,batches){
     const records=[];
     for(const r of b.rows){
       const matches=p.rates.filter(x=>x.currency===r.currency&&x.label===r.label&&x.term===r.term&&x.lo===r.lo&&x.hi===r.hi);
-      if(!matches.length||matches[0].payout!=null)break;
+      // Gibraltar had no archived numeric rows; exact validated source dimensions may be added there only.
+      if((!matches.length&&b.id!=="gib")||(matches.length&&matches[0].payout!=null))break;
       const {reviewExtra,...rate}=r;
       records.push({...matches[0],...rate,extra:reviewExtra|| (b.id==="sony"?"公式表示確認済み。初期円換算死亡保険金最低保証特約付加時は所定の率が控除されます。最新設計書を確認。":"公式サイト表示を確認した利率。募集・申込時は最新設計書をご確認ください。")});
     }
@@ -264,7 +284,7 @@ async function integrateCore(page) {
 }
 async function integrate(page){
   const base=await integrateCore(page);
-  const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"]),fetchReviewed("./rates/fwd-reviewed.json",["fwd"])] )).flat();
+  const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"]),fetchReviewed("./rates/fwd-reviewed.json",["fwd"]),fetchReviewed("./rates/gib-reviewed.json",["gib"])] )).flat();
   let supplement={page:base.page,count:0,appliedIds:[]};
   try{supplement=applySupplement(base.page,batches);}catch(e){/* Preserve verified core on malformed supplemental data. */}
   const verifiedIds=[...(base.applied?Object.keys(PRODUCTS):[]),...supplement.appliedIds];

@@ -22,6 +22,7 @@ ALLOWED={
     "rates/manulife-reviewed.json":16_000,
     "rates/sony-reviewed.json":16_000,
     "rates/fwd-reviewed.json":16_000,
+    "rates/gib-reviewed.json":16_000,
 }
 
 def verify_one(file_name,limit,retries=3):
