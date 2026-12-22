@@ -84,7 +84,7 @@ const bogus=rows.map(x=>({...x}));
 bogus[0]={...bogus[0],label:"unverified fake plan"};
 assert.throws(()=>api.applyRows(original,{rows:bogus,start,end}),/known v117 dimension/i);
 const index=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
-assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js"/);
+assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js\?v=20261223-gib"/);
 assert.match(index,/await window\.integrateV117OfficialRates\(page\)/);
 assert.ok(index.indexOf("Checksum mismatch")<index.indexOf("integrateV117OfficialRates(page)"),
   "Source hash must be checked before rate integration");
@@ -258,6 +258,6 @@ assert.equal(overview.collect(snapshotCore,snapshotBatches,"2027-01-01").length,
 assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,38);
 const overviewHtml=fs.readFileSync(path.join(ROOT,"rates-overview.html"),"utf8");
 assert.match(overviewHtml,/rates-current\.html/);
-assert.match(overviewHtml,/automation\/v117-rate-bridge\.js/);
-assert.match(overviewHtml,/automation\/rates-overview\.js/);
+assert.match(overviewHtml,/automation\/v117-rate-bridge\.js\?v=20261223-gib/);
+assert.match(overviewHtml,/automation\/rates-overview\.js\?v=20261223-gib/);
 console.log("PASS: all-product overview displays 92 verified rows, expires current data, and supports independent reviewed-source fallback.");
