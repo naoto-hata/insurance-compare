@@ -251,6 +251,74 @@
           "source_value_text": "3.98%"
         }
       ]
+    },
+    "bewithusd": {
+      "source_url": "https://www.metlife.co.jp/lf1/ahp770/08.html",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-24",
+      "method": "official_browser_review",
+      "source_period_label": "2026年12月16日～2026年12月31日",
+      "source_channel": "コンサルタント社員・一般代理店",
+      "source_directory": "https://www.metlife.co.jp/customer/pension/",
+      "source_conditions_url": "https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/BWYP2.pdf#page=10",
+      "source_sections": [
+        "健康告知ありプラン",
+        "健康告知なしプラン",
+        "保障重視プラン（健康告知なし）"
+      ],
+      "section_period_labels": [
+        "2026年12月16日～2026年12月31日",
+        "2026年12月16日～2026年12月31日",
+        "2026年12月16日～2026年12月31日"
+      ],
+      "rates": [
+        {
+          "currency": "USD",
+          "label": "基準利率／健康告知あり（米ドル建16）",
+          "term": "20年",
+          "lo": 0,
+          "hi": 85,
+          "value": 5.25,
+          "source_value_text": "5.25%"
+        },
+        {
+          "currency": "USD",
+          "label": "基準利率／健康告知なし（米ドル建21）",
+          "term": "20年",
+          "lo": 40,
+          "hi": 85,
+          "value": 5.39,
+          "source_value_text": "5.39%"
+        },
+        {
+          "currency": "USD",
+          "label": "基準利率／保障重視・健康告知なし（初期死亡保険金抑制型）",
+          "term": "終身",
+          "lo": 60,
+          "hi": 69,
+          "value": 6.03,
+          "source_value_text": "6.03%"
+        },
+        {
+          "currency": "USD",
+          "label": "基準利率／保障重視・健康告知なし（初期死亡保険金抑制型）",
+          "term": "終身",
+          "lo": 70,
+          "hi": 80,
+          "value": 6.03,
+          "source_value_text": "6.03%"
+        },
+        {
+          "currency": "USD",
+          "label": "基準利率／保障重視・健康告知なし（初期死亡保険金抑制型）",
+          "term": "終身",
+          "lo": 81,
+          "hi": 90,
+          "value": 6.03,
+          "source_value_text": "6.03%"
+        }
+      ]
     }
   }
 }

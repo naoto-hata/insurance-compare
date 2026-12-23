@@ -84,7 +84,7 @@ const bogus=rows.map(x=>({...x}));
 bogus[0]={...bogus[0],label:"unverified fake plan"};
 assert.throws(()=>api.applyRows(original,{rows:bogus,start,end}),/known v117 dimension/i);
 const index=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
-assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js\?v=20261224-sunny"/);
+assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js\?v=20261224-metlife"/);
 assert.match(index,/await window\.integrateV117OfficialRates\(page\)/);
 assert.ok(index.indexOf("Checksum mismatch")<index.indexOf("integrateV117OfficialRates(page)"),
   "Source hash must be checked before rate integration");
@@ -224,7 +224,7 @@ console.log("PASS: 6 Gibraltar general-agency new-contract conditions, separate 
 
 const sunnyDoc=JSON.parse(fs.readFileSync(path.join(ROOT,"rates/metlife-reviewed.json"),"utf8"));
 const sunnyDay=sunnyDoc.products.sunny.checked_on;
-const sunnyBatch=api.parseSupplement(sunnyDoc,sunnyDay);
+const sunnyBatch=api.parseSupplement({schema_version:1,products:{sunny:sunnyDoc.products.sunny}},sunnyDay);
 assert.equal(sunnyBatch.length,1);
 assert.equal(sunnyBatch[0].rows.length,26);
 const sunnyExtra=api.applySupplement(gibExtra.page,sunnyBatch);
@@ -243,10 +243,29 @@ for(const mutate of [
  p=>p.source_channel="銀行窓口",p=>p.source_sections.pop(),p=>p.source_conditions_url="https://example.com",
  p=>p.source_period_label="2026年12月1日～2026年12月15日",p=>p.rates.pop(),p=>p.rates[0]=p.rates[1],
  p=>p.rates[0].hi=90,p=>p.rates[24].lo=0,p=>p.rates[0].value=0
-]){const bad=JSON.parse(JSON.stringify(sunnyDoc));mutate(bad.products.sunny);assert.equal(api.parseSupplement(bad,sunnyDay).length,0);}
+]){const bad={schema_version:1,products:{sunny:JSON.parse(JSON.stringify(sunnyDoc.products.sunny))}};mutate(bad.products.sunny);assert.equal(api.parseSupplement(bad,sunnyDay).length,0);}
 const sunnyExpired=new Date(Date.parse(sunnyDoc.products.sunny.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
 assert.equal(api.parseSupplement(sunnyDoc,sunnyExpired).length,0);
 console.log("PASS: 26 Sunny general-agency rate conditions, course/age/bonus/term distinction and expiry.");
+
+const usdDoc={schema_version:1,products:{bewithusd:sunnyDoc.products.bewithusd}};
+const usdDay=usdDoc.products.bewithusd.checked_on,usdBatch=api.parseSupplement(usdDoc,usdDay);
+assert.equal(usdBatch.length,1);
+assert.equal(usdBatch[0].rows.length,5);
+const usdExtra=api.applySupplement(sunnyExtra.page,usdBatch);
+assert.equal(usdExtra.count,1);
+const usdProducts=getProducts(usdExtra.page),usdProduct=usdProducts.find(p=>p.id==="bewithusd");
+const usdRates=usdProduct.rates.filter(r=>r.period===usdBatch[0].start+"～"+usdBatch[0].end);
+assert.equal(usdRates.length,5);
+assert.equal(usdRates.filter(r=>r.term==="終身").length,3);
+assert.equal(usdRates.filter(r=>r.term==="20年"&&r.lo===40&&r.hi===85).length,1);
+for(const r of usdRates)assert.ok(usdBatch[0].rows.some(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value&&x.reviewExtra===r.extra));
+for(const p of usdProducts.filter(p=>p.id!=="bewithusd"))assert.deepEqual(p,sunnyProducts.find(x=>x.id===p.id));
+for(const mutate of [p=>p.source_channel="銀行窓口",p=>p.section_period_labels[1]="2026年12月1日～2026年12月15日",p=>p.rates.pop(),p=>p.rates[1].lo=0,p=>p.rates[4].hi=89,p=>p.rates[0]=p.rates[1]]){
+ const bad=JSON.parse(JSON.stringify(usdDoc));mutate(bad.products.bewithusd);assert.equal(api.parseSupplement(bad,usdDay).length,0);
+}
+assert.equal(api.parseSupplement(usdDoc,sunnyExpired).length,0);
+console.log("PASS: 5 Be With You Plus II USD general-agency base-rate conditions, all 3 plans and dates independently checked.");
 
 const statusPage=api.applyPendingStatus(gibExtra.page,["present","receive","moon","enjoy","connect","sony","fwd","gib"],"2026-12-16");
 const statuses=getProducts(statusPage);
@@ -276,14 +295,14 @@ assert.equal(overview.catalog.length,13);
 assert.equal(JSON.stringify(overview.period("2028-02-16","medicare")),JSON.stringify(["2028-02-01","2028-02-29"]));
 assert.equal(JSON.stringify(overview.period("2026-12-16","gib")),JSON.stringify(["2026-12-16","2026-12-31"]));
 const snapshotCore={rows,start:"2026-12-16",end:"2026-12-31"};
-const snapshotBatches=[...batches,...sonyBatch,...fwdBatch,...gibBatch,...sunnyBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
+const snapshotBatches=[...batches,...sonyBatch,...fwdBatch,...gibBatch,...sunnyBatch,...usdBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
 const overviewRows=overview.collect(snapshotCore,snapshotBatches,"2026-12-16");
-assert.equal(overviewRows.length,118);
-assert.equal(new Set(overviewRows.map(r=>r.id)).size,9);
+assert.equal(overviewRows.length,123);
+assert.equal(new Set(overviewRows.map(r=>r.id)).size,10);
 assert.equal(overview.collect(snapshotCore,snapshotBatches,"2027-01-01").length,0);
-assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,64);
+assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,69);
 const overviewHtml=fs.readFileSync(path.join(ROOT,"rates-overview.html"),"utf8");
 assert.match(overviewHtml,/rates-current\.html/);
-assert.match(overviewHtml,/automation\/v117-rate-bridge\.js\?v=20261224-sunny/);
-assert.match(overviewHtml,/automation\/rates-overview\.js\?v=20261224-sunny/);
-console.log("PASS: all-product overview displays 118 verified rows, expires current data, and supports independent reviewed-source fallback.");
+assert.match(overviewHtml,/automation\/v117-rate-bridge\.js\?v=20261224-metlife/);
+assert.match(overviewHtml,/automation\/rates-overview\.js\?v=20261224-metlife/);
+console.log("PASS: all-product overview displays 123 verified rows, expires current data, and supports independent reviewed-source fallback.");
