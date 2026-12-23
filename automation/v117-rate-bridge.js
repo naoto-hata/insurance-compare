@@ -115,6 +115,10 @@ function applyRows(page,approved) {
 }
 
 const SUPPLEMENT={
+  sunny:{name:"サニーガーデン プライム",company:"メットライフ生命",url:"https://www.metlife.co.jp/lf1/ahp800/08.html",archiveUrl:"https://www.metlife.co.jp/lf1/ahp805/08.html",
+    directory:"https://www.metlife.co.jp/customer/pension/",conditions:"https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/SPWL26.pdf#page=9",
+    dims:[...["定期支払／任意受取","積立金増加"].flatMap(course=>["なし","あり"].flatMap(bonus=>[["USD",5,80],["USD",10,80],["USD",20,80],["AUD",10,80],["JPY",5,90],["JPY",10,90]].map(([c,t,hi])=>[c,"積立利率／"+course+"・更改あり・上乗せ"+bonus,t+"年",0,hi]))),
+      ...["USD","JPY"].map(c=>[c,"基準利率／定期支払・任意受取・更改なし","終身",60,90])]},
   gib:{name:"積立利率更改型一時払終身保険（23）",company:"ジブラルタ生命",url:"https://www.gib-life.co.jp/st/intro/products/kyotsu/rate/tatsuka_syushin_23/fxrate/",
     dims:["基本タイプ","積立金定期引出タイプ"].flatMap(label=>[["USD",20,0,79],["USD",15,80,90],["AUD",10,0,90]].map(([c,t,lo,hi])=>[c,"積立利率／"+label,`${t}年`,lo,hi]))},
   fwd:{name:"FWD円建一時払変額年金（ラチェット）",company:"FWD生命",url:"https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do",archiveUrl:"https://customer.fwdlife.co.jp/seimei/rate/AccumulatedInterestRateDistributionRate.html",
@@ -148,6 +152,13 @@ function parseSupplement(doc,today){
         const [y,m,d]=start.split("-").map(Number);
         if(p.source_period_label!==`${y}年${m}月${d}日～${m}月${d===1?"15日":"末日"}`)throw Error("Sony source selection differs from effective period");
       }
+      if(id==="sunny"){
+        const dateText=s=>{const [y,m,d]=s.split("-").map(Number);return `${y}年${m}月${d}日`;};
+        if(p.source_period_label!==dateText(start)+"～"+dateText(end)||
+           p.source_channel!=="コンサルタント社員・一般代理店"||p.source_directory!==spec.directory||
+           p.source_conditions_url!==spec.conditions||JSON.stringify(p.source_sections)!==JSON.stringify(["定期支払コース/任意受取コース","積立金増加コース"]))
+          throw Error("MetLife channel, period or conditions differ");
+      }
       if(id==="gib"){
         const dateText=s=>{const [y,m,d]=s.split("-").map(Number);return `${y}年${m}月${d}日`;};
         if(p.source_period_label!==dateText(start)+"から"+dateText(end)||p.source_channel!=="一般代理店"||
@@ -171,6 +182,12 @@ function parseSupplement(doc,today){
              typeof r.variable_source_text!=="string"||!VALUE_RE.test(r.variable_source_text)||Number(r.variable_source_text.slice(0,-1))!==variable)
              throw Error("invalid FWD allocation");
           item.reviewExtra="配分：定率部分"+fixed.toFixed(1)+"％／運用実績連動部分"+variable.toFixed(1)+"％。積立利率は定率部分にのみ適用し、一時払保険料全体の利回りではありません。";
+        }
+        if(id==="sunny"){
+          const base=r.label.startsWith("基準利率"),bonus=r.label.endsWith("上乗せあり");
+          const threshold={USD:"40万米ドル",AUD:"50万豪ドル",JPY:"5,000万円"}[r.currency];
+          item.reviewExtra="一般代理店用。"+(base?"基準利率は積増率・定期支払率ではありません。積増率は年齢・性別等により異なるため設計書で確認。":
+            (bonus?"上乗せ条件：基本保険金額"+threshold+"以上、または所定の入金特約と払込額条件を満たす場合。初回保証期間のみ。減額時に適用外となる場合あり。":"上乗せなし。")+"積立利率は保険料全体の実質利回りとは異なります。")+"最新設計書を確認。";
         }
         if(id==="gib"){
           const y=r.effective_yield_percent,withdraw=r.label==="積立利率／積立金定期引出タイプ";
@@ -208,8 +225,8 @@ function applySupplement(page,batches){
     const records=[];
     for(const r of b.rows){
       const matches=p.rates.filter(x=>x.currency===r.currency&&x.label===r.label&&x.term===r.term&&x.lo===r.lo&&x.hi===r.hi);
-      // Gibraltar had no archived numeric rows; exact validated source dimensions may be added there only.
-      if((!matches.length&&b.id!=="gib")||(matches.length&&matches[0].payout!=null))break;
+      // Gibraltar and Sunny have newly validated dimensions; preserve archived rows without reusing their age or course labels.
+      if((!matches.length&&!["gib","sunny"].includes(b.id))||(matches.length&&matches[0].payout!=null))break;
       const {reviewExtra,...rate}=r;
       records.push({...matches[0],...rate,extra:reviewExtra|| (b.id==="sony"?"公式表示確認済み。初期円換算死亡保険金最低保証特約付加時は所定の率が控除されます。最新設計書を確認。":"公式サイト表示を確認した利率。募集・申込時は最新設計書をご確認ください。")});
     }
@@ -242,7 +259,7 @@ function applyPendingStatus(page,verifiedIds,today){
     let detail="対象期間の公式利率・適用条件の確認待ち。";
     if(["sunny","bewithusd","bewithjpy"].includes(p.id)){
       detail="メットライフの代理店向け公式利率表の確認待ち。銀行窓口の条件と区別します。";
-      if(p.id==="sunny")detail+="米ドル5年・豪ドル10年の追加プランも確認対象。";
+      if(p.id==="sunny"){p.rateurl=SUPPLEMENT.sunny.url;detail+="米ドル5年・豪ドル10年の追加プランも確認対象。";}
     }else if(p.id==="upside"){
       p.rateurl="https://www.axa.co.jp/product/saving/spw/";
       detail="定額部分の積立利率は設計書・公式利率表で確認待ち。変額部分の運用成績や為替レートは積立利率ではありません。リンク先は商品説明です。";
@@ -284,7 +301,7 @@ async function integrateCore(page) {
 }
 async function integrate(page){
   const base=await integrateCore(page);
-  const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"]),fetchReviewed("./rates/fwd-reviewed.json",["fwd"]),fetchReviewed("./rates/gib-reviewed.json",["gib"])] )).flat();
+  const batches=(await Promise.all([fetchReviewed("./rates/manulife-reviewed.json",["enjoy","connect"]),fetchReviewed("./rates/sony-reviewed.json",["sony"]),fetchReviewed("./rates/fwd-reviewed.json",["fwd"]),fetchReviewed("./rates/gib-reviewed.json",["gib"]),fetchReviewed("./rates/metlife-reviewed.json",["sunny"])] )).flat();
   let supplement={page:base.page,count:0,appliedIds:[]};
   try{supplement=applySupplement(base.page,batches);}catch(e){/* Preserve verified core on malformed supplemental data. */}
   const verifiedIds=[...(base.applied?Object.keys(PRODUCTS):[]),...supplement.appliedIds];

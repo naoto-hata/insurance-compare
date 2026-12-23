@@ -7,7 +7,7 @@ const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const ctx={window:{}};
 new vm.Script(read("automation/v117-rate-bridge.js")).runInNewContext(ctx,{timeout:2000});
 const api=ctx.window.__v117RateBridgeTest;
-const files=[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]],["gib",["gib"]]];
+const files=[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]],["gib",["gib"]],["metlife",["sunny"]]];
 // Adapt the locally generated, fixed-format text-only table to parseRows.
 class RatePageDOM{
   parseFromString(raw){
@@ -50,7 +50,7 @@ function audit(archive,today){
  return {active_products:Object.keys(active).sort(),active_rate_records:Object.values(active).reduce((a,b)=>a+b,0),
    direct_rate_records:coreCount,reviewed_rate_records:Object.values(active).reduce((a,b)=>a+b,0)-coreCount,
    current_rates_by_product:active,missing_previously_supported_products:missing,
-   pending_development_products:["sunny","bewithusd","bewithjpy","upside","medicare"]};
+   pending_development_products:["bewithusd","bewithjpy","upside","medicare"]};
 }
 try{
  const today=process.argv[2];

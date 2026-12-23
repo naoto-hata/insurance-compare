@@ -18,11 +18,12 @@ ALLOWED={
     "index.html":10_000,
     "rates-overview.html":10_000,
     "automation/rates-overview.js":12_000,
-    "automation/v117-rate-bridge.js":22_000,
+    "automation/v117-rate-bridge.js":30_000,
     "rates/manulife-reviewed.json":16_000,
     "rates/sony-reviewed.json":16_000,
     "rates/fwd-reviewed.json":16_000,
     "rates/gib-reviewed.json":16_000,
+    "rates/metlife-reviewed.json":16_000,
 }
 
 def verify_one(file_name,limit,retries=3):

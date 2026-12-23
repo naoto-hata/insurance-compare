@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "products": {
+    "sunny": {
+      "source_url": "https://www.metlife.co.jp/lf1/ahp800/08.html",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-24",
+      "method": "official_browser_review",
+      "source_period_label": "2026年12月16日～2026年12月31日",
+      "source_channel": "コンサルタント社員・一般代理店",
+      "source_directory": "https://www.metlife.co.jp/customer/pension/",
+      "source_conditions_url": "https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/SPWL26.pdf#page=9",
+      "source_sections": [
+        "定期支払コース/任意受取コース",
+        "積立金増加コース"
+      ],
+      "rates": [
+        {
+          "currency": "USD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せなし",
+          "term": "5年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.34,
+          "source_value_text": "4.34%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せなし",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.67,
+          "source_value_text": "4.67%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せなし",
+          "term": "20年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.54,
+          "source_value_text": "4.54%"
+        },
+        {
+          "currency": "AUD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せなし",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.15,
+          "source_value_text": "4.15%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せなし",
+          "term": "5年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.01,
+          "source_value_text": "2.01%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せなし",
+          "term": "10年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.58,
+          "source_value_text": "2.58%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せあり",
+          "term": "5年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.49,
+          "source_value_text": "4.49%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せあり",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.82,
+          "source_value_text": "4.82%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せあり",
+          "term": "20年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.69,
+          "source_value_text": "4.69%"
+        },
+        {
+          "currency": "AUD",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せあり",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.3,
+          "source_value_text": "4.30%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せあり",
+          "term": "5年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.16,
+          "source_value_text": "2.16%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／定期支払／任意受取・更改あり・上乗せあり",
+          "term": "10年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.73,
+          "source_value_text": "2.73%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金増加・更改あり・上乗せなし",
+          "term": "5年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.35,
+          "source_value_text": "4.35%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金増加・更改あり・上乗せなし",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.68,
+          "source_value_text": "4.68%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金増加・更改あり・上乗せなし",
+          "term": "20年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.55,
+          "source_value_text": "4.55%"
+        },
+        {
+          "currency": "AUD",
+          "label": "積立利率／積立金増加・更改あり・上乗せなし",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.16,
+          "source_value_text": "4.16%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／積立金増加・更改あり・上乗せなし",
+          "term": "5年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.02,
+          "source_value_text": "2.02%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／積立金増加・更改あり・上乗せなし",
+          "term": "10年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.59,
+          "source_value_text": "2.59%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金増加・更改あり・上乗せあり",
+          "term": "5年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.5,
+          "source_value_text": "4.50%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金増加・更改あり・上乗せあり",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.83,
+          "source_value_text": "4.83%"
+        },
+        {
+          "currency": "USD",
+          "label": "積立利率／積立金増加・更改あり・上乗せあり",
+          "term": "20年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.7,
+          "source_value_text": "4.70%"
+        },
+        {
+          "currency": "AUD",
+          "label": "積立利率／積立金増加・更改あり・上乗せあり",
+          "term": "10年",
+          "lo": 0,
+          "hi": 80,
+          "value": 4.31,
+          "source_value_text": "4.31%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／積立金増加・更改あり・上乗せあり",
+          "term": "5年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.17,
+          "source_value_text": "2.17%"
+        },
+        {
+          "currency": "JPY",
+          "label": "積立利率／積立金増加・更改あり・上乗せあり",
+          "term": "10年",
+          "lo": 0,
+          "hi": 90,
+          "value": 2.74,
+          "source_value_text": "2.74%"
+        },
+        {
+          "currency": "USD",
+          "label": "基準利率／定期支払・任意受取・更改なし",
+          "term": "終身",
+          "lo": 60,
+          "hi": 90,
+          "value": 6.05,
+          "source_value_text": "6.05%"
+        },
+        {
+          "currency": "JPY",
+          "label": "基準利率／定期支払・任意受取・更改なし",
+          "term": "終身",
+          "lo": 60,
+          "hi": 90,
+          "value": 3.98,
+          "source_value_text": "3.98%"
+        }
+      ]
+    }
+  }
+}
