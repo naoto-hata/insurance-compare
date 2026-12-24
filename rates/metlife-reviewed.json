@@ -319,6 +319,67 @@
           "source_value_text": "6.03%"
         }
       ]
+    },
+    "bewithjpy": {
+      "source_url": "https://www.metlife.co.jp/lf1/ahp771/08.html",
+      "effective_from": "2026-12-16",
+      "effective_through": "2026-12-31",
+      "checked_on": "2026-12-25",
+      "method": "official_browser_review",
+      "source_period_label": "2026年12月16日～2026年12月31日",
+      "source_channel": "コンサルタント社員・一般代理店",
+      "source_directory": "https://www.metlife.co.jp/customer/pension/",
+      "source_conditions_url": "https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/BWYP2_JPY.pdf#page=7",
+      "source_sections": [
+        "健康告知ありプラン",
+        "健康告知なしプラン"
+      ],
+      "section_period_labels": [
+        "2026年12月16日～2026年12月31日",
+        "2026年12月16日～2026年12月31日"
+      ],
+      "section_minimum_guarantees": [
+        "0.25%",
+        "0.01%"
+      ],
+      "rates": [
+        {
+          "currency": "JPY",
+          "label": "基準利率／健康告知あり（Ⅰ型24）",
+          "term": "30年",
+          "lo": 0,
+          "hi": 75,
+          "value": 3.72,
+          "source_value_text": "3.72%"
+        },
+        {
+          "currency": "JPY",
+          "label": "基準利率／健康告知あり（Ⅰ型24）",
+          "term": "15年",
+          "lo": 76,
+          "hi": 85,
+          "value": 2.9,
+          "source_value_text": "2.90%"
+        },
+        {
+          "currency": "JPY",
+          "label": "基準利率／健康告知なし（Ⅱ型24）",
+          "term": "30年",
+          "lo": 40,
+          "hi": 75,
+          "value": 3.24,
+          "source_value_text": "3.24%"
+        },
+        {
+          "currency": "JPY",
+          "label": "基準利率／健康告知なし（Ⅱ型24）",
+          "term": "15年",
+          "lo": 76,
+          "hi": 85,
+          "value": 2.52,
+          "source_value_text": "2.52%"
+        }
+      ]
     }
   }
 }

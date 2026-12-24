@@ -84,7 +84,7 @@ const bogus=rows.map(x=>({...x}));
 bogus[0]={...bogus[0],label:"unverified fake plan"};
 assert.throws(()=>api.applyRows(original,{rows:bogus,start,end}),/known v117 dimension/i);
 const index=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
-assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js\?v=20261224-metlife"/);
+assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js\?v=20261225-jpy"/);
 assert.match(index,/await window\.integrateV117OfficialRates\(page\)/);
 assert.ok(index.indexOf("Checksum mismatch")<index.indexOf("integrateV117OfficialRates(page)"),
   "Source hash must be checked before rate integration");
@@ -267,6 +267,25 @@ for(const mutate of [p=>p.source_channel="銀行窓口",p=>p.section_period_labe
 assert.equal(api.parseSupplement(usdDoc,sunnyExpired).length,0);
 console.log("PASS: 5 Be With You Plus II USD general-agency base-rate conditions, all 3 plans and dates independently checked.");
 
+const jpyDoc={schema_version:1,products:{bewithjpy:sunnyDoc.products.bewithjpy}};
+const jpyDay=jpyDoc.products.bewithjpy.checked_on,jpyBatch=api.parseSupplement(jpyDoc,jpyDay);
+assert.equal(jpyBatch.length,1);
+assert.equal(jpyBatch[0].rows.length,4);
+const jpyExtra=api.applySupplement(usdExtra.page,jpyBatch);
+assert.equal(jpyExtra.count,1);
+const jpyProducts=getProducts(jpyExtra.page),jpyProduct=jpyProducts.find(p=>p.id==="bewithjpy");
+const jpyRates=jpyProduct.rates.filter(r=>r.period===jpyBatch[0].start+"～"+jpyBatch[0].end);
+assert.equal(jpyRates.length,4);
+assert.equal(jpyRates.filter(r=>r.term==="30年"&&r.hi===75).length,2);
+assert.equal(jpyRates.filter(r=>r.term==="15年"&&r.lo===76&&r.hi===85).length,2);
+for(const r of jpyRates)assert.ok(jpyBatch[0].rows.some(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value&&x.reviewExtra===r.extra));
+for(const p of jpyProducts.filter(p=>p.id!=="bewithjpy"))assert.deepEqual(p,usdProducts.find(x=>x.id===p.id));
+for(const mutate of [p=>p.source_channel="銀行窓口",p=>p.section_period_labels[1]="2026年12月1日～2026年12月15日",p=>p.section_minimum_guarantees.reverse(),p=>p.rates.pop(),p=>p.rates[2].lo=0,p=>p.rates[1].term="30年",p=>p.rates[0]=p.rates[1],p=>{p.rates[0].value=0.1;p.rates[0].source_value_text="0.10%";}]){
+ const bad=JSON.parse(JSON.stringify(jpyDoc));mutate(bad.products.bewithjpy);assert.equal(api.parseSupplement(bad,jpyDay).length,0);
+}
+assert.equal(api.parseSupplement(jpyDoc,sunnyExpired).length,0);
+console.log("PASS: 4 Be With You Plus II JPY general-agency base-rate conditions, two plan dates, age, term and minimum guarantee independently checked.");
+
 const statusPage=api.applyPendingStatus(gibExtra.page,["present","receive","moon","enjoy","connect","sony","fwd","gib"],"2026-12-16");
 const statuses=getProducts(statusPage);
 for(const p of statuses){
@@ -295,14 +314,14 @@ assert.equal(overview.catalog.length,13);
 assert.equal(JSON.stringify(overview.period("2028-02-16","medicare")),JSON.stringify(["2028-02-01","2028-02-29"]));
 assert.equal(JSON.stringify(overview.period("2026-12-16","gib")),JSON.stringify(["2026-12-16","2026-12-31"]));
 const snapshotCore={rows,start:"2026-12-16",end:"2026-12-31"};
-const snapshotBatches=[...batches,...sonyBatch,...fwdBatch,...gibBatch,...sunnyBatch,...usdBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
+const snapshotBatches=[...batches,...sonyBatch,...fwdBatch,...gibBatch,...sunnyBatch,...usdBatch,...jpyBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
 const overviewRows=overview.collect(snapshotCore,snapshotBatches,"2026-12-16");
-assert.equal(overviewRows.length,123);
-assert.equal(new Set(overviewRows.map(r=>r.id)).size,10);
+assert.equal(overviewRows.length,127);
+assert.equal(new Set(overviewRows.map(r=>r.id)).size,11);
 assert.equal(overview.collect(snapshotCore,snapshotBatches,"2027-01-01").length,0);
-assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,69);
+assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,73);
 const overviewHtml=fs.readFileSync(path.join(ROOT,"rates-overview.html"),"utf8");
 assert.match(overviewHtml,/rates-current\.html/);
-assert.match(overviewHtml,/automation\/v117-rate-bridge\.js\?v=20261224-metlife/);
-assert.match(overviewHtml,/automation\/rates-overview\.js\?v=20261224-metlife/);
-console.log("PASS: all-product overview displays 123 verified rows, expires current data, and supports independent reviewed-source fallback.");
+assert.match(overviewHtml,/automation\/v117-rate-bridge\.js\?v=20261225-jpy/);
+assert.match(overviewHtml,/automation\/rates-overview\.js\?v=20261225-jpy/);
+console.log("PASS: all-product overview displays 127 verified rows, expires current data, and supports independent reviewed-source fallback.");

@@ -15,7 +15,7 @@ const catalog=[
 ["gib","ジブラルタ生命","積立利率更改型一時払終身保険（23）","毎月1日・16日設定。通貨・適用期間・型・年齢・定期引出の有無を区別して確認待ち。","https://www.gib-life.co.jp/st/intro/products/kyotsu/rate/tatsuka_syushin_23/fxrate/"],
 ["sony","ソニー生命","指定通貨建積立利率更改型一時払終身保険（無告知型）","対象期間の公式データ確認待ち。"]
 ];
-const reference={medicare:["公式パンフレット（予定利率の設定日）","https://medicarelife.com/products/corporation/medifit_ig/pdf/shop_medifitig_pamph.pdf#page=3"],gib:["公式資料（利率適用条件）","https://www.gib-life.co.jp/st/about/is_pdf/tatsuuka_syushin_23_detail_lc.pdf#page=1"],sunny:["一般代理店用パンフレット（契約年齢・条件）","https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/SPWL26.pdf#page=9"],bewithusd:["一般代理店用パンフレット（契約年齢・条件）","https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/BWYP2.pdf#page=10"],bewithjpy:["公式商品説明","https://www.metlife.co.jp/products/life/spiswl/"]};
+const reference={medicare:["公式パンフレット（予定利率の設定日）","https://medicarelife.com/products/corporation/medifit_ig/pdf/shop_medifitig_pamph.pdf#page=3"],gib:["公式資料（利率適用条件）","https://www.gib-life.co.jp/st/about/is_pdf/tatsuuka_syushin_23_detail_lc.pdf#page=1"],sunny:["一般代理店用パンフレット（契約年齢・条件）","https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/SPWL26.pdf#page=9"],bewithusd:["一般代理店用パンフレット（契約年齢・条件）","https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/BWYP2.pdf#page=10"],bewithjpy:["一般代理店用パンフレット（契約年齢・条件）","https://www.metlife.co.jp/content/dam/metlifecom/jp/corp/pdf/document/products/BWYP2_JPY.pdf#page=7"]};
 const byId=new Map(catalog.map(x=>[x[0],x]));
 const cc={JPY:"円",USD:"米ドル",AUD:"豪ドル"};
 const direct=["present","receive","moon"];
@@ -53,7 +53,7 @@ async function run(){
  let core=null,batches=[];
  if(api){
   const jobs=[fetchText("./rates-current.html",40000).then(s=>{core=api.parseRows(s,DOMParser,day);}).catch(()=>{}),
-   ...[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]],["gib",["gib"]],["metlife",["sunny","bewithusd"]]].map(([name,ids])=>fetchText("./rates/"+name+"-reviewed.json",16000).then(s=>{batches.push(...api.parseSupplement(JSON.parse(s),day).filter(b=>ids.includes(b.id)));}).catch(()=>{}))];
+   ...[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]],["gib",["gib"]],["metlife",["sunny","bewithusd","bewithjpy"]]].map(([name,ids])=>fetchText("./rates/"+name+"-reviewed.json",16000).then(s=>{batches.push(...api.parseSupplement(JSON.parse(s),day).filter(b=>ids.includes(b.id)));}).catch(()=>{}))];
   await Promise.all(jobs);
  }
  const rows=collect(core,batches,day),seen=new Set(rows.map(r=>r.id));
@@ -63,7 +63,7 @@ async function run(){
  for(const [id,company,name,reason,url] of catalog){
   const item=node("article","","item"),rs=rows.filter(r=>r.id===id);
   item.append(node("div",company,"company"),node("div",name,"product"),node("div",rs.length?rs[0].method+"・"+rs.length+"条件":"確認待ち",rs.length?"good":"wait"));
-  if(rs.length&&["sunny","bewithusd"].includes(id)){const a=node("a","公式利率表（一般代理店用）");a.href=url;item.append(a);const [label,href]=reference[id];const ref=node("a",label);ref.href=href;item.append(ref);}
+  if(rs.length&&["sunny","bewithusd","bewithjpy"].includes(id)){const a=node("a","公式利率表（一般代理店用）");a.href=url;item.append(a);const [label,href]=reference[id];const ref=node("a",label);ref.href=href;item.append(ref);}
   if(!rs.length){const [from,to]=period(day,id);item.append(node("div","確認対象："+from.replaceAll("-","/")+"～"+to.replaceAll("-","/"),"status"),node("div",reason,"status"));if(url){const a=node("a","公式情報");a.href=url;item.append(a);}if(reference[id]){const [label,href]=reference[id];const a=node("a",label);a.href=href;item.append(a);}}
   el("products").append(item);
   const option=node("option",name);option.value=id;el("product").append(option);
