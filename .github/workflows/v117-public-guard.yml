@@ -10,11 +10,15 @@ on:
       - 'rates/manulife-reviewed.json'
       - 'rates/sony-reviewed.json'
       - 'rates/fwd-reviewed.json'
+      - 'rates/gib-reviewed.json'
+      - 'rates/metlife-reviewed.json'
       - 'automation/verify_v117_public.py'
       - 'automation/test_v117_expiry.cjs'
       - 'automation/v117-rate-bridge.js'
       - 'automation/test_v117_rate_bridge.cjs'
       - 'automation/verify_live_rate_bridge.py'
+      - 'automation/verify_deployed_rate_view.py'
+      - 'automation/test_verify_deployed_rate_view.py'
       - 'automation/verify_live_v117.py'
       - 'automation/test_verify_live_v117.py'
       - '.github/workflows/v117-public-guard.yml'
@@ -26,7 +30,7 @@ permissions:
 jobs:
   safe-public-rates:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,12 +42,12 @@ jobs:
         run: node automation/test_v117_expiry.cjs
       - name: Test live-page integrity rejection cases without network access
         run: python -m unittest discover -s automation -p 'test_verify_live_v117.py' -v
-      - name: Check all 54 approved rates are embedded only in v117 single-premium model
+      - name: Check direct and reviewed rates are embedded only in v117 single-premium model
         run: |
           node --check automation/v117-rate-bridge.js
           node --check automation/rates-overview.js
           node automation/test_v117_rate_bridge.cjs
-      - name: Verify deployed v117 launcher and rate integration script match main
-        run: python automation/verify_live_rate_bridge.py
-      - name: Verify deployed rates page matches reviewed main file
-        run: python automation/verify_live_v117.py
+      - name: Test bounded deployment propagation retries without network access
+        run: python -m unittest discover -s automation -p 'test_verify_deployed_rate_view.py' -v
+      - name: Verify deployed rate view matches checked-out main after Pages propagation
+        run: python automation/verify_deployed_rate_view.py
