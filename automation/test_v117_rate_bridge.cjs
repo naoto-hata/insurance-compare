@@ -124,7 +124,7 @@ const duplicate=JSON.parse(JSON.stringify(supplementDoc));
 duplicate.products.connect.rates[0]=duplicate.products.connect.rates[1];
 assert.equal(api.parseSupplement(duplicate,reviewedDay).length,1);
 const altered=JSON.parse(JSON.stringify(supplementDoc));
-altered.products.enjoy.rates[0].value=0.01;
+altered.products.enjoy.rates[0].value+=0.01;
 assert.equal(api.parseSupplement(altered,reviewedDay).length,1);
 const tomorrow=new Date(Date.parse(supplementDoc.products.enjoy.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
 assert.equal(api.parseSupplement(supplementDoc,tomorrow).length,0);
@@ -177,8 +177,9 @@ for(const r of fwdRates){
 }
 for(const p of finalProducts.filter(p=>p.id!=="fwd"))assert.equal(JSON.stringify(p),JSON.stringify(combined.find(x=>x.id===p.id)));
 const badFwd=JSON.parse(JSON.stringify(fwdDoc));
-badFwd.products.fwd.rates[0].variable_percent=10;
-badFwd.products.fwd.rates[0].variable_source_text="10%";
+const invalidVariable=badFwd.products.fwd.rates[0].variable_percent===100?99:100;
+badFwd.products.fwd.rates[0].variable_percent=invalidVariable;
+badFwd.products.fwd.rates[0].variable_source_text=invalidVariable+"%";
 assert.equal(api.parseSupplement(badFwd,fwdDay).length,0);
 const fwdExpired=new Date(Date.parse(fwdDoc.products.fwd.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
 assert.equal(api.parseSupplement(fwdDoc,fwdExpired).length,0);
@@ -207,10 +208,10 @@ for(const p of gibProducts.filter(p=>p.id!=="gib"))assert.equal(JSON.stringify(p
 for(const mutate of [
  p=>p.source_channel="銀行窓口",
  p=>p.source_section="最新の基準利率",
- p=>p.source_period_label="2026年12月1日から2026年12月15日",
+ p=>p.source_period_label="2000年1月1日から2000年1月15日",
  p=>p.rates.pop(),
  p=>p.rates[0]=p.rates[1],
- p=>p.rates[0].effective_yield_percent=0,
+ p=>p.rates[0].effective_yield_percent+=0.01,
  p=>{p.rates[2].effective_yield_percent=p.rates[2].value;p.rates[2].effective_yield_source_text=p.rates[2].source_value_text;},
  p=>p.rates[4].upper_limit_marker="*",
  p=>p.rates[0].hi=90
@@ -241,11 +242,11 @@ for(const p of sunnyProducts.filter(p=>p.id!=="sunny"))assert.deepEqual(p,gibPro
 for(const mutate of [
  p=>p.source_url="https://www.metlife.co.jp/lf1/ahp805/08.html",
  p=>p.source_channel="銀行窓口",p=>p.source_sections.pop(),p=>p.source_conditions_url="https://example.com",
- p=>p.source_period_label="2026年12月1日～2026年12月15日",p=>p.rates.pop(),p=>p.rates[0]=p.rates[1],
- p=>p.rates[0].hi=90,p=>p.rates[24].lo=0,p=>p.rates[0].value=0
+ p=>p.source_period_label="2000年1月1日～2000年1月15日",p=>p.rates.pop(),p=>p.rates[0]=p.rates[1],
+ p=>p.rates[0].hi=90,p=>p.rates[24].lo=0,p=>p.rates[0].value+=0.01
 ]){const bad={schema_version:1,products:{sunny:JSON.parse(JSON.stringify(sunnyDoc.products.sunny))}};mutate(bad.products.sunny);assert.equal(api.parseSupplement(bad,sunnyDay).length,0);}
 const sunnyExpired=new Date(Date.parse(sunnyDoc.products.sunny.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
-assert.equal(api.parseSupplement(sunnyDoc,sunnyExpired).length,0);
+assert.equal(api.parseSupplement({schema_version:1,products:{sunny:sunnyDoc.products.sunny}},sunnyExpired).length,0);
 console.log("PASS: 26 Sunny general-agency rate conditions, course/age/bonus/term distinction and expiry.");
 
 const usdDoc={schema_version:1,products:{bewithusd:sunnyDoc.products.bewithusd}};
@@ -261,10 +262,11 @@ assert.equal(usdRates.filter(r=>r.term==="終身").length,3);
 assert.equal(usdRates.filter(r=>r.term==="20年"&&r.lo===40&&r.hi===85).length,1);
 for(const r of usdRates)assert.ok(usdBatch[0].rows.some(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value&&x.reviewExtra===r.extra));
 for(const p of usdProducts.filter(p=>p.id!=="bewithusd"))assert.deepEqual(p,sunnyProducts.find(x=>x.id===p.id));
-for(const mutate of [p=>p.source_channel="銀行窓口",p=>p.section_period_labels[1]="2026年12月1日～2026年12月15日",p=>p.rates.pop(),p=>p.rates[1].lo=0,p=>p.rates[4].hi=89,p=>p.rates[0]=p.rates[1]]){
+for(const mutate of [p=>p.source_channel="銀行窓口",p=>p.section_period_labels[1]="2000年1月1日～2000年1月15日",p=>p.rates.pop(),p=>p.rates[1].lo=0,p=>p.rates[4].hi=89,p=>p.rates[0]=p.rates[1]]){
  const bad=JSON.parse(JSON.stringify(usdDoc));mutate(bad.products.bewithusd);assert.equal(api.parseSupplement(bad,usdDay).length,0);
 }
-assert.equal(api.parseSupplement(usdDoc,sunnyExpired).length,0);
+const usdExpired=new Date(Date.parse(usdDoc.products.bewithusd.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+assert.equal(api.parseSupplement(usdDoc,usdExpired).length,0);
 console.log("PASS: 5 Be With You Plus II USD general-agency base-rate conditions, all 3 plans and dates independently checked.");
 
 const jpyDoc={schema_version:1,products:{bewithjpy:sunnyDoc.products.bewithjpy}};
@@ -280,10 +282,11 @@ assert.equal(jpyRates.filter(r=>r.term==="30年"&&r.hi===75).length,2);
 assert.equal(jpyRates.filter(r=>r.term==="15年"&&r.lo===76&&r.hi===85).length,2);
 for(const r of jpyRates)assert.ok(jpyBatch[0].rows.some(x=>x.currency===r.currency&&x.term===r.term&&x.label===r.label&&x.lo===r.lo&&x.hi===r.hi&&x.value===r.value&&x.reviewExtra===r.extra));
 for(const p of jpyProducts.filter(p=>p.id!=="bewithjpy"))assert.deepEqual(p,usdProducts.find(x=>x.id===p.id));
-for(const mutate of [p=>p.source_channel="銀行窓口",p=>p.section_period_labels[1]="2026年12月1日～2026年12月15日",p=>p.section_minimum_guarantees.reverse(),p=>p.rates.pop(),p=>p.rates[2].lo=0,p=>p.rates[1].term="30年",p=>p.rates[0]=p.rates[1],p=>{p.rates[0].value=0.1;p.rates[0].source_value_text="0.10%";}]){
+for(const mutate of [p=>p.source_channel="銀行窓口",p=>p.section_period_labels[1]="2000年1月1日～2000年1月15日",p=>p.section_minimum_guarantees.reverse(),p=>p.rates.pop(),p=>p.rates[2].lo=0,p=>p.rates[1].term="30年",p=>p.rates[0]=p.rates[1],p=>{p.rates[0].value=0.1;p.rates[0].source_value_text="0.10%";}]){
  const bad=JSON.parse(JSON.stringify(jpyDoc));mutate(bad.products.bewithjpy);assert.equal(api.parseSupplement(bad,jpyDay).length,0);
 }
-assert.equal(api.parseSupplement(jpyDoc,sunnyExpired).length,0);
+const jpyExpired=new Date(Date.parse(jpyDoc.products.bewithjpy.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+assert.equal(api.parseSupplement(jpyDoc,jpyExpired).length,0);
 console.log("PASS: 4 Be With You Plus II JPY general-agency base-rate conditions, two plan dates, age, term and minimum guarantee independently checked.");
 
 const statusPage=api.applyPendingStatus(gibExtra.page,["present","receive","moon","enjoy","connect","sony","fwd","gib"],"2026-12-16");
@@ -313,6 +316,36 @@ const overview=overviewCtx.window.__rateOverviewTest;
 assert.equal(overview.catalog.length,13);
 assert.equal(JSON.stringify(overview.period("2028-02-16","medicare")),JSON.stringify(["2028-02-01","2028-02-29"]));
 assert.equal(JSON.stringify(overview.period("2026-12-16","gib")),JSON.stringify(["2026-12-16","2026-12-31"]));
+// Product-by-product renewal across New Year must never invalidate a valid
+// sibling or carry the old sibling's rate into January. Dates are simulated
+// in this in-memory test only, not published as reviewed rates.
+const mixed=JSON.parse(JSON.stringify(sunnyDoc));
+function setTestPeriod(p,from,to){
+ const label=s=>{const [y,m,d]=s.split("-").map(Number);return y+"年"+m+"月"+d+"日";};
+ p.effective_from=from;p.effective_through=to;p.checked_on=from;
+ const periodLabel=label(from)+"～"+label(to);
+ p.source_period_label=periodLabel;
+ if(p.section_period_labels)p.section_period_labels=p.section_period_labels.map(()=>periodLabel);
+}
+for(const p of Object.values(mixed.products))setTestPeriod(p,"2026-12-16","2026-12-31");
+setTestPeriod(mixed.products.bewithjpy,"2027-01-01","2027-01-15");
+const decMetlife=api.parseSupplement(mixed,"2026-12-31");
+assert.equal(decMetlife.length,2);
+assert.equal(decMetlife.reduce((n,b)=>n+b.rows.length,0),31);
+const janMetlife=api.parseSupplement(mixed,"2027-01-01");
+assert.equal(janMetlife.length,1);
+assert.equal(janMetlife[0].id,"bewithjpy");
+assert.equal(janMetlife[0].rows.length,4);
+assert.equal(api.applySupplement(original,janMetlife).count,1);
+assert.equal(api.parseSupplement(mixed,"2027-01-16").length,0);
+setTestPeriod(mixed.products.bewithusd,"2027-01-01","2027-01-15");
+const janTwo=api.parseSupplement(mixed,"2027-01-01");
+assert.equal(janTwo.length,2);
+assert.equal(janTwo.reduce((n,b)=>n+b.rows.length,0),9);
+assert.equal(overview.collect(null,janTwo,"2027-01-01").length,9);
+assert.equal(overview.collect(null,janTwo,"2027-01-16").length,0);
+console.log("PASS: staggered MetLife renewal across New Year preserves only independently current products.");
+
 const snapshotCore={rows,start:"2026-12-16",end:"2026-12-31"};
 const snapshotBatches=[...batches,...sonyBatch,...fwdBatch,...gibBatch,...sunnyBatch,...usdBatch,...jpyBatch].map(b=>({...b,start:"2026-12-16",end:"2026-12-31"}));
 const overviewRows=overview.collect(snapshotCore,snapshotBatches,"2026-12-16");
