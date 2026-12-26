@@ -18,7 +18,9 @@ const dt=ms=>new Date(ms).toISOString();
 function simulate(instant){
   const table={hidden:true,style:{display:"none"}};
   const notice={style:{display:"none"}};
+  const callbacks={},timers=[];
   const document={
+    addEventListener(name,callback){callbacks[name]=callback;},
     title:"利率一覧",
     getElementById(id){
       if(id==="rate-table")return table;
@@ -26,15 +28,15 @@ function simulate(instant){
       throw Error("Unexpected document lookup");
     }
   };
-  const millis=Date.parse(instant);
+  let millis=Date.parse(instant);
   class FixedDate extends Date {
     constructor(...args){super(...(args.length?args:[millis]));}
     static now(){return millis;}
   }
   // Cold Intl initialization on shared Actions runners can exceed 1 second.
   // Keep a finite guard while preserving every boundary assertion.
-  vm.runInNewContext(scripts[0][1],{Date:FixedDate,Intl,document},{timeout:10000});
-  return {table,notice};
+  vm.runInNewContext(scripts[0][1],{Date:FixedDate,Intl,document,window:{addEventListener(name,callback){callbacks[name]=callback;}},setTimeout(callback,delay){timers.push({callback,when:millis+delay});},setInterval(callback){callbacks.interval=callback;}},{timeout:10000});
+  return {table,notice,advance(to){millis=Date.parse(to);for(const t of timers)if(t.when<=millis)t.callback();},resume(to){millis=Date.parse(to);callbacks.visibilitychange();}};
 }
 let p=simulate(dt(atJstMidnight(begin[1])-60_000));
 assert.equal(p.table.hidden,true);
@@ -47,6 +49,16 @@ assert.equal(p.table.hidden,false);
 p=simulate(dt(oneDayAfterEnd));
 assert.equal(p.table.hidden,true);
 assert.equal(p.table.style.display,"none");
+assert.equal(p.notice.style.display,"block");
+// Already-open tabs must hide their published rates at the expiry boundary.
+p=simulate(dt(oneDayAfterEnd-1000));
+assert.equal(p.table.hidden,false);
+p.advance(dt(oneDayAfterEnd));
+assert.equal(p.table.hidden,true);
+assert.equal(p.notice.style.display,"block");
+p=simulate(dt(oneDayAfterEnd-1000));
+p.resume(dt(oneDayAfterEnd+3600000));
+assert.equal(p.table.hidden,true);
 assert.equal(p.notice.style.display,"block");
 assert.match(index,/一時払・利率一覧（全13商品）/);
 assert.match(index,/rates-overview\.html/);

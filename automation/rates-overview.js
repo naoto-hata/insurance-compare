@@ -36,7 +36,17 @@ function collect(core,batches,today){
  }
  return rows;
 }
-root.__rateOverviewTest={catalog,period,collect};
+// A loaded period cannot become current again after it expires.
+function makePeriodGuard(start,end,readDay,onExpired){
+ let expired=false;
+ return function check(){
+  if(expired)return false;
+  const day=readDay();
+  if(day<start||day>end){expired=true;onExpired();return false;}
+  return true;
+ };
+}
+root.__rateOverviewTest={catalog,period,collect,makePeriodGuard};
 if(typeof document==="undefined")return;
 const el=id=>document.getElementById(id);
 function node(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n;}
@@ -50,16 +60,32 @@ async function fetchText(path,limit){
 async function run(){
  const day=todayJst(),[start,end]=period(day),api=root.__v117RateBridgeTest;
  el("period").textContent="対象期間（日本時間）："+start.replaceAll("-","/")+" ～ "+end.replaceAll("-","/");
+ let methodSummary=null;
+ const check=makePeriodGuard(start,end,todayJst,()=>{
+  // Clear stale rates before navigation, even offline or on a resumed tab.
+  el("rows").replaceChildren();el("products").replaceChildren();
+  el("count").textContent="";el("empty").hidden=false;
+  el("summary").textContent="適用期間が変わりました。確認中";
+  if(methodSummary)methodSummary.remove();
+  root.location.reload();
+ });
+ const boundary=Date.parse(end+"T00:00:00+09:00")+86400000;
+ setTimeout(check,Math.max(0,boundary-Date.now()));
+ setInterval(check,60000);
+ document.addEventListener("visibilitychange",check);
+ root.addEventListener("pageshow",check);
+ root.addEventListener("focus",check);
  let core=null,batches=[];
  if(api){
   const jobs=[fetchText("./rates-current.html",40000).then(s=>{core=api.parseRows(s,DOMParser,day);}).catch(()=>{}),
    ...[["manulife",["enjoy","connect"]],["sony",["sony"]],["fwd",["fwd"]],["gib",["gib"]],["metlife",["sunny","bewithusd","bewithjpy"]]].map(([name,ids])=>fetchText("./rates/"+name+"-reviewed.json",16000).then(s=>{batches.push(...api.parseSupplement(JSON.parse(s),day).filter(b=>ids.includes(b.id)));}).catch(()=>{}))];
   await Promise.all(jobs);
  }
+ if(!check())return;
  const rows=collect(core,batches,day),seen=new Set(rows.map(r=>r.id));
  const auto=new Set(rows.filter(r=>r.method==="直接自動取得").map(r=>r.id)).size;
  el("summary").textContent=seen.size+" / 13 商品確認済み・"+rows.length+"条件";
- const p=node("p","直接自動取得 "+auto+"商品 ／ 公式ページ確認 "+(seen.size-auto)+"商品 ／ 確認待ち "+(13-seen.size)+"商品");el("summary").after(p);
+ const p=node("p","直接自動取得 "+auto+"商品 ／ 公式ページ確認 "+(seen.size-auto)+"商品 ／ 確認待ち "+(13-seen.size)+"商品");el("summary").after(p);methodSummary=p;
  for(const [id,company,name,reason,url] of catalog){
   const item=node("article","","item"),rs=rows.filter(r=>r.id===id);
   item.append(node("div",company,"company"),node("div",name,"product"),node("div",rs.length?rs[0].method+"・"+rs.length+"条件":"確認待ち",rs.length?"good":"wait"));
@@ -69,6 +95,7 @@ async function run(){
   const option=node("option",name);option.value=id;el("product").append(option);
  }
  function render(){
+  if(!check())return;
   const c=el("currency").value,p=el("product").value;
   const list=rows.filter(r=>(!c||r.currency===c)&&(!p||r.id===p)).sort((a,b)=>catalog.findIndex(x=>x[0]===a.id)-catalog.findIndex(x=>x[0]===b.id));
   const body=el("rows");body.replaceChildren();el("empty").hidden=list.length>0;el("count").textContent=list.length+"条件";
