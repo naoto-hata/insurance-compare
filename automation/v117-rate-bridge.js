@@ -154,6 +154,11 @@ function parseSupplement(doc,today){
       if(!p||p.source_url!==spec.url||p.effective_from!==start||p.effective_through!==end||
           typeof p.checked_on!=="string"||!PERIOD_RE.test(p.checked_on)||p.checked_on<start||p.checked_on>day||
           p.method!=="official_browser_review"||!Array.isArray(p.rates)||p.rates.length!==spec.dims.length)throw Error("incomplete or expired supplement");
+      if(id==="enjoy"||id==="connect"||id==="fwd"){
+        const dateText=s=>{const [y,m,d]=s.split("-").map(Number);return `${y}年${m}月${d}日`;};
+        const expected=dateText(start)+(id==="fwd"?"～":"から")+dateText(end);
+        if(p.source_period_label!==expected)throw Error("Official source date label differs from effective period");
+      }
       if(id==="sony"){
         const [y,m,d]=start.split("-").map(Number);
         if(p.source_period_label!==`${y}年${m}月${d}日～${m}月${d===1?"15日":"末日"}`)throw Error("Sony source selection differs from effective period");

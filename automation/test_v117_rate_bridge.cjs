@@ -84,7 +84,7 @@ const bogus=rows.map(x=>({...x}));
 bogus[0]={...bogus[0],label:"unverified fake plan"};
 assert.throws(()=>api.applyRows(original,{rows:bogus,start,end}),/known v117 dimension/i);
 const index=fs.readFileSync(path.join(ROOT,"index.html"),"utf8");
-assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js\?v=20261225-jpy"/);
+assert.match(index,/src="\.\/automation\/v117-rate-bridge\.js\?v=20261228-source-period"/);
 assert.match(index,/await window\.integrateV117OfficialRates\(page\)/);
 assert.ok(index.indexOf("Checksum mismatch")<index.indexOf("integrateV117OfficialRates(page)"),
   "Source hash must be checked before rate integration");
@@ -100,6 +100,7 @@ for(const [id,p] of Object.entries(supplementDoc.products)){
 const reviewedDay="2026-12-16";
 for(const p of Object.values(supplementDoc.products)){
   p.effective_from="2026-12-16";p.effective_through="2026-12-31";p.checked_on=reviewedDay;
+  p.source_period_label="2026年12月16日から2026年12月31日";
 }
 const batches=api.parseSupplement(supplementDoc,reviewedDay);
 assert.equal(batches.length,2);
@@ -120,6 +121,13 @@ assert.equal(api.applySupplement(original,batches).count,2,"Supplement can updat
 const outdated=JSON.parse(JSON.stringify(supplementDoc));
 outdated.products.enjoy.effective_through="2026-01-15";
 assert.equal(api.parseSupplement(outdated,reviewedDay).length,1);
+for(const id of ["enjoy","connect"]){
+  const stale=JSON.parse(JSON.stringify(supplementDoc));
+  stale.products[id].source_period_label="2026年12月1日から2026年12月15日";
+  assert.deepEqual(Array.from(api.parseSupplement(stale,reviewedDay),b=>b.id),[id==="enjoy"?"connect":"enjoy"]);
+  delete stale.products[id].source_period_label;
+  assert.equal(api.parseSupplement(stale,reviewedDay).length,1);
+}
 const duplicate=JSON.parse(JSON.stringify(supplementDoc));
 duplicate.products.connect.rates[0]=duplicate.products.connect.rates[1];
 assert.equal(api.parseSupplement(duplicate,reviewedDay).length,1);
@@ -181,6 +189,11 @@ const invalidVariable=badFwd.products.fwd.rates[0].variable_percent===100?99:100
 badFwd.products.fwd.rates[0].variable_percent=invalidVariable;
 badFwd.products.fwd.rates[0].variable_source_text=invalidVariable+"%";
 assert.equal(api.parseSupplement(badFwd,fwdDay).length,0);
+const staleFwd=JSON.parse(JSON.stringify(fwdDoc));
+staleFwd.products.fwd.source_period_label="2000年1月1日～2000年1月15日";
+assert.equal(api.parseSupplement(staleFwd,fwdDay).length,0);
+delete staleFwd.products.fwd.source_period_label;
+assert.equal(api.parseSupplement(staleFwd,fwdDay).length,0);
 const fwdExpired=new Date(Date.parse(fwdDoc.products.fwd.effective_through+"T00:00:00Z")+86400000).toISOString().slice(0,10);
 assert.equal(api.parseSupplement(fwdDoc,fwdExpired).length,0);
 console.log("PASS: 3 FWD current rate and allocation rows with correct rate basis and expiry.");
@@ -367,6 +380,6 @@ assert.equal(overview.collect(snapshotCore,snapshotBatches,"2027-01-01").length,
 assert.equal(overview.collect(null,snapshotBatches,"2026-12-16").length,73);
 const overviewHtml=fs.readFileSync(path.join(ROOT,"rates-overview.html"),"utf8");
 assert.match(overviewHtml,/rates-current\.html/);
-assert.match(overviewHtml,/automation\/v117-rate-bridge\.js\?v=20261225-jpy/);
+assert.match(overviewHtml,/automation\/v117-rate-bridge\.js\?v=20261228-source-period/);
 assert.match(overviewHtml,/automation\/rates-overview\.js\?v=20261227-expiry/);
 console.log("PASS: all-product overview displays 127 verified rows, expires current data, and supports independent reviewed-source fallback.");
