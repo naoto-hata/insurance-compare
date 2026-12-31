@@ -3,10 +3,10 @@
   "products": {
     "fwd": {
       "source_url": "https://customer2.fwdlife.co.jp/ConservationWS/H2010/show.do",
-      "effective_from": "2026-12-16",
-      "effective_through": "2026-12-31",
-      "source_period_label": "2026年12月16日～2026年12月31日",
-      "checked_on": "2026-12-16",
+      "effective_from": "2027-01-01",
+      "effective_through": "2027-01-15",
+      "source_period_label": "2027年1月1日～2027年1月15日",
+      "checked_on": "2027-01-01",
       "method": "official_browser_review",
       "rates": [
         {
@@ -15,12 +15,12 @@
           "term": "10年",
           "lo": 0,
           "hi": 80,
-          "value": 1.9,
-          "source_value_text": "1.90%",
-          "fixed_percent": 70.8,
-          "variable_percent": 29.2,
-          "fixed_source_text": "70.8%",
-          "variable_source_text": "29.2%"
+          "value": 1.75,
+          "source_value_text": "1.75%",
+          "fixed_percent": 72.6,
+          "variable_percent": 27.4,
+          "fixed_source_text": "72.6%",
+          "variable_source_text": "27.4%"
         },
         {
           "currency": "JPY",
@@ -28,12 +28,12 @@
           "term": "15年",
           "lo": 0,
           "hi": 75,
-          "value": 2.35,
-          "source_value_text": "2.35%",
-          "fixed_percent": 54.6,
-          "variable_percent": 45.4,
-          "fixed_source_text": "54.6%",
-          "variable_source_text": "45.4%"
+          "value": 2.2,
+          "source_value_text": "2.20%",
+          "fixed_percent": 56.5,
+          "variable_percent": 43.5,
+          "fixed_source_text": "56.5%",
+          "variable_source_text": "43.5%"
         },
         {
           "currency": "JPY",
@@ -41,12 +41,12 @@
           "term": "20年",
           "lo": 0,
           "hi": 70,
-          "value": 2.8,
-          "source_value_text": "2.80%",
-          "fixed_percent": 40.5,
-          "variable_percent": 59.5,
-          "fixed_source_text": "40.5%",
-          "variable_source_text": "59.5%"
+          "value": 2.65,
+          "source_value_text": "2.65%",
+          "fixed_percent": 42.2,
+          "variable_percent": 57.8,
+          "fixed_source_text": "42.2%",
+          "variable_source_text": "57.8%"
         }
       ]
     }

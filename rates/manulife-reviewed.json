@@ -3,10 +3,10 @@
   "products": {
     "enjoy": {
       "source_url": "https://www.manulife.co.jp/ja/individual/rates/tanoshimusyushin/int.html",
-      "effective_from": "2026-12-16",
-      "effective_through": "2026-12-31",
-      "source_period_label": "2026年12月16日から2026年12月31日",
-      "checked_on": "2026-12-22",
+      "effective_from": "2027-01-01",
+      "effective_through": "2027-01-15",
+      "source_period_label": "2027年1月1日から2027年1月15日",
+      "checked_on": "2027-01-01",
       "method": "official_browser_review",
       "rates": [
         {
@@ -49,10 +49,10 @@
     },
     "connect": {
       "source_url": "https://www.manulife.co.jp/ja/individual/rates/miraisyushinv2-1/ln-baseint.html",
-      "effective_from": "2026-12-16",
-      "effective_through": "2026-12-31",
-      "source_period_label": "2026年12月16日から2026年12月31日",
-      "checked_on": "2026-12-22",
+      "effective_from": "2027-01-01",
+      "effective_through": "2027-01-15",
+      "source_period_label": "2027年1月1日から2027年1月15日",
+      "checked_on": "2027-01-01",
       "method": "official_browser_review",
       "rates": [
         {
@@ -61,8 +61,8 @@
           "term": "契約年齢・通貨別",
           "lo": 30,
           "hi": 34,
-          "value": 3.71,
-          "source_value_text": "3.71%"
+          "value": 3.78,
+          "source_value_text": "3.78%"
         },
         {
           "currency": "USD",
@@ -70,8 +70,8 @@
           "term": "契約年齢・通貨別",
           "lo": 30,
           "hi": 34,
-          "value": 5.59,
-          "source_value_text": "5.59%"
+          "value": 5.55,
+          "source_value_text": "5.55%"
         },
         {
           "currency": "AUD",
@@ -79,8 +79,8 @@
           "term": "契約年齢・通貨別",
           "lo": 30,
           "hi": 34,
-          "value": 5.06,
-          "source_value_text": "5.06%"
+          "value": 5.07,
+          "source_value_text": "5.07%"
         },
         {
           "currency": "JPY",
@@ -88,8 +88,8 @@
           "term": "契約年齢・通貨別",
           "lo": 35,
           "hi": 39,
-          "value": 3.72,
-          "source_value_text": "3.72%"
+          "value": 3.79,
+          "source_value_text": "3.79%"
         },
         {
           "currency": "USD",
@@ -97,8 +97,8 @@
           "term": "契約年齢・通貨別",
           "lo": 35,
           "hi": 39,
-          "value": 5.64,
-          "source_value_text": "5.64%"
+          "value": 5.6,
+          "source_value_text": "5.60%"
         },
         {
           "currency": "AUD",
@@ -106,8 +106,8 @@
           "term": "契約年齢・通貨別",
           "lo": 35,
           "hi": 39,
-          "value": 5.11,
-          "source_value_text": "5.11%"
+          "value": 5.12,
+          "source_value_text": "5.12%"
         },
         {
           "currency": "JPY",
@@ -115,8 +115,8 @@
           "term": "契約年齢・通貨別",
           "lo": 40,
           "hi": 44,
-          "value": 3.73,
-          "source_value_text": "3.73%"
+          "value": 3.8,
+          "source_value_text": "3.80%"
         },
         {
           "currency": "USD",
@@ -124,8 +124,8 @@
           "term": "契約年齢・通貨別",
           "lo": 40,
           "hi": 44,
-          "value": 5.69,
-          "source_value_text": "5.69%"
+          "value": 5.65,
+          "source_value_text": "5.65%"
         },
         {
           "currency": "AUD",
@@ -133,8 +133,8 @@
           "term": "契約年齢・通貨別",
           "lo": 40,
           "hi": 44,
-          "value": 5.16,
-          "source_value_text": "5.16%"
+          "value": 5.17,
+          "source_value_text": "5.17%"
         },
         {
           "currency": "JPY",
@@ -142,8 +142,8 @@
           "term": "契約年齢・通貨別",
           "lo": 45,
           "hi": 49,
-          "value": 3.74,
-          "source_value_text": "3.74%"
+          "value": 3.81,
+          "source_value_text": "3.81%"
         },
         {
           "currency": "USD",
@@ -151,8 +151,8 @@
           "term": "契約年齢・通貨別",
           "lo": 45,
           "hi": 49,
-          "value": 5.74,
-          "source_value_text": "5.74%"
+          "value": 5.7,
+          "source_value_text": "5.70%"
         },
         {
           "currency": "AUD",
@@ -160,8 +160,8 @@
           "term": "契約年齢・通貨別",
           "lo": 45,
           "hi": 49,
-          "value": 5.21,
-          "source_value_text": "5.21%"
+          "value": 5.22,
+          "source_value_text": "5.22%"
         },
         {
           "currency": "JPY",
@@ -169,8 +169,8 @@
           "term": "契約年齢・通貨別",
           "lo": 50,
           "hi": 90,
-          "value": 3.75,
-          "source_value_text": "3.75%"
+          "value": 3.82,
+          "source_value_text": "3.82%"
         },
         {
           "currency": "USD",
@@ -178,8 +178,8 @@
           "term": "契約年齢・通貨別",
           "lo": 50,
           "hi": 90,
-          "value": 5.79,
-          "source_value_text": "5.79%"
+          "value": 5.75,
+          "source_value_text": "5.75%"
         },
         {
           "currency": "AUD",
@@ -187,8 +187,8 @@
           "term": "契約年齢・通貨別",
           "lo": 50,
           "hi": 90,
-          "value": 5.26,
-          "source_value_text": "5.26%"
+          "value": 5.27,
+          "source_value_text": "5.27%"
         }
       ]
     }
