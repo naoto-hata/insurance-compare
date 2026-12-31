@@ -47,6 +47,7 @@ EXPIRES=re.compile(r"const expires='20\d{2}-\d{2}-\d{2}';")
 CODE=re.compile(r"<script\b",re.I)
 
 def source_rows(day):
+    print("CHECK PHASE: archived dimension baseline", flush=True)
     archive=extract(load_embedded_single(ROOT))
     if len(archive["catalog"])!=13 or len(archive["rates"])!=219:
         raise ValueError("v117 archived baseline has changed")
@@ -59,6 +60,7 @@ def source_rows(day):
         official_url=DFL_URLS[pid] if pid!="moon" else SOURCE_URL
         if by_source.get(pid)!=official_url:
             raise ValueError("Source URL not allowed for "+pid)
+        print("CHECK SOURCE: "+pid, flush=True)
         if pid=="moon":
             req=urllib.request.Request(official_url,headers={"User-Agent":"Mozilla/5.0","Accept":"text/html"})
             with urllib.request.urlopen(req,timeout=30) as response:
@@ -73,9 +75,11 @@ def source_rows(day):
             parsed=parse_dfl(raw,pid,day,stamp)
         if len(parsed["records"])!=EXPECTED[pid]:
             raise ValueError("Incomplete product source rows")
+        print("SOURCE VALIDATED: "+pid+" ("+str(EXPECTED[pid])+" conditions)", flush=True)
         records.extend(parsed["records"])
         audit.append({"id":pid,"status":"reachable","sha256":hashlib.sha256(raw).hexdigest(),
                       "checked_at_jst":stamp})
+    print("CHECK PHASE: all-source inventory and privacy validation", flush=True)
     staged=stage(archive,sources,{"sources":audit},{"records":records},day)
     if set(staged["source_products"])!=set(EXPECTED) or len(staged["records"])!=54:
         raise ValueError("Staged official values are incomplete")
@@ -170,6 +174,7 @@ def main():
     day=dt.datetime.now(JST).date()
     staged=source_rows(day)
     existing=PAGE.read_text(encoding="utf-8")
+    print("CHECK PHASE: public payload and expiry guards", flush=True)
     new=render(existing,staged,day)
     if existing==new:
         print("VERIFIED NO CHANGE: 54 official rate conditions, effective period current.")
