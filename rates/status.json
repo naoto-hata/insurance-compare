@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-12-30T16:56:51.503867+09:00",
+  "checked_at": "2026-12-31T16:58:34.844239+09:00",
   "rate_data_updated": false,
   "rate_verification": "not_performed",
   "monitoring_results": [
@@ -25,13 +25,13 @@
     {
       "product_id": "present",
       "status": "取得可・数値未照合",
-      "content_sha256": "569bdeb1669ad0e894a2b6daef9c51104e2d39efb4af06bb1a10ed387fe91374",
+      "content_sha256": "4c18308fd88e530d66161dd5dfe5390a70dff9f8c98ddab03c86bd5a4b12c870",
       "content_changed": true
     },
     {
       "product_id": "receive",
       "status": "取得可・数値未照合",
-      "content_sha256": "dca7f1742856b44645f1d671d9664f604e399be2b151a8ba695c3fd02563977c",
+      "content_sha256": "4c18308fd88e530d66161dd5dfe5390a70dff9f8c98ddab03c86bd5a4b12c870",
       "content_changed": true
     },
     {
@@ -66,9 +66,9 @@
     },
     {
       "product_id": "moon",
-      "status": "取得可・数値未照合",
-      "content_sha256": "4d5c536a38d031c8bc77cf1913a3db115350701082736b65710c8a3a1633ab2b",
-      "content_changed": true
+      "status": "取得失敗・要確認",
+      "content_sha256": null,
+      "content_changed": false
     },
     {
       "product_id": "gib",
