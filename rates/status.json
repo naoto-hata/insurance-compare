@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-12-31T16:58:34.844239+09:00",
+  "checked_at": "2027-01-01T17:25:42.721360+09:00",
   "rate_data_updated": false,
   "rate_verification": "not_performed",
   "monitoring_results": [
@@ -26,13 +26,13 @@
       "product_id": "present",
       "status": "取得可・数値未照合",
       "content_sha256": "4c18308fd88e530d66161dd5dfe5390a70dff9f8c98ddab03c86bd5a4b12c870",
-      "content_changed": true
+      "content_changed": false
     },
     {
       "product_id": "receive",
       "status": "取得可・数値未照合",
       "content_sha256": "4c18308fd88e530d66161dd5dfe5390a70dff9f8c98ddab03c86bd5a4b12c870",
-      "content_changed": true
+      "content_changed": false
     },
     {
       "product_id": "upside",
