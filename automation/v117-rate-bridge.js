@@ -298,7 +298,7 @@ function applyPendingStatus(page,verifiedIds,today){
       if(p.id==="sunny"){p.rateurl=SUPPLEMENT.sunny.url;detail+="米ドル5年・豪ドル10年の追加プランも確認対象。";}
     }else if(p.id==="upside"){
       p.rateurl="https://www.axa.co.jp/product/saving/spw/";
-      detail="定額部分の積立利率は設計書・公式利率表で確認待ち。変額部分の運用成績や為替レートは積立利率ではありません。リンク先は商品説明です。";
+      detail="公式商品説明では毎月1日・16日設定。保証率・通貨・積立利率期間ごとの定額部分の積立利率は設計書・公式利率表で確認待ち。変額部分の運用成績や為替レートは積立利率ではありません。リンク先は商品説明です。";
     }else if(p.id==="medicare"){
       detail="公式パンフレットでは毎月1日に予定利率を設定し、契約日の利率が保険期間中適用されます。当月の数値は設計書で確認待ち。リンク先は商品説明です。";
     }else if(p.id==="gib"){

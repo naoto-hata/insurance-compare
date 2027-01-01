@@ -315,6 +315,8 @@ for(const p of statuses){
 }
 assert.match(statuses.find(p=>p.id==="sunny").rateReview,/米ドル5年・豪ドル10年/);
 assert.equal(statuses.find(p=>p.id==="upside").rateurl,"https://www.axa.co.jp/product/saving/spw/");
+assert.match(statuses.find(p=>p.id==="upside").rateReview,/毎月1日・16日設定/);
+assert.match(statuses.find(p=>p.id==="upside").rateReview,/保証率・通貨・積立利率期間/);
 assert.match(statuses.find(p=>p.id==="medicare").rateReview,/毎月1日/);
 const next=getProducts(api.applyPendingStatus(original,[],"2027-01-01"));
 for(const p of next){
@@ -327,6 +329,8 @@ const overviewCtx={window:{}};
 new vm.Script(fs.readFileSync(path.join(ROOT,"automation/rates-overview.js"),"utf8")).runInNewContext(overviewCtx);
 const overview=overviewCtx.window.__rateOverviewTest;
 assert.equal(overview.catalog.length,13);
+assert.match(overview.catalog.find(p=>p[0]==="upside")[3],/毎月1日・16日設定/);
+assert.match(overview.catalog.find(p=>p[0]==="upside")[3],/保証率・通貨・積立利率期間/);
 let visibleDay="2026-12-31",clears=0;
 const checkOpenPeriod=overview.makePeriodGuard("2026-12-16","2026-12-31",()=>visibleDay,()=>clears++);
 assert.equal(checkOpenPeriod(),true);
